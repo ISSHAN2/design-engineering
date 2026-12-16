@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+studio-data/
+campaign-runtime/
+runs/
+models/
+workflows/
+*.sqlite*
+*.log

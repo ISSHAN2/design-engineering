@@ -1,23 +1,14 @@
 # Design engineering · Ishan Dwivedi
 
-A working collection of interaction experiments, interface implementations, and engineering notes drawn from product design work.
+Working products, code and interaction experiments.
 
-## Start here
+| Project | Explore | Implementation |
+| --- | --- | --- |
+| **Life OS** — personal operating system | [Live Vercel interface](https://life-os-design-preview-rho.vercel.app/) · [Original app](https://life-os-personal-workspace.ishan2407myself.chatgpt.site) | [Architecture](case-studies/life-os.md); private full source |
+| **Palate** — 150 things to taste | [Live app](https://palate-tasting-journal.vercel.app/) | [Original HTML, CSS and JavaScript](projects/palate/) · [TypeScript domain experiment](palate-domain/) |
+| **Fieldwork** — local marketing studio | [Local run instructions](projects/fieldwork/) | [Python, SQLite, browser UI and tests](projects/fieldwork/) |
+| **Interactive portfolio** | [Live site](https://ishandesigns.framer.website/) | [Visual engineering notes](case-studies/interactive-portfolio.md) |
 
-- [Life OS — connected personal operating system](case-studies/life-os.md): cross-module architecture and interaction decisions for a large personal product.
-- [150 Things to Taste — interactive food journal](case-studies/150-things-to-taste.md): original browser project and [TypeScript domain extraction with tests](palate-domain/).
-- [Interactive portfolio](case-studies/interactive-portfolio.md): visual engineering, SVG motion, navigation transitions and responsive composition.
+Life OS's Vercel link is a frontend preview, not the original hosted account/database service. Palate is browser-local. Fieldwork is intentionally a localhost app; optional AI/media generation requires installed local models.
 
-## How this repository is organized
-
-`case-studies/` documents verified product decisions and engineering requirements. Source implementations should be added alongside their actual code and licenses when available. A case study is not a substitute for a working implementation.
-
-## Engineering principles
-
-1. Model the data and interaction states before styling.
-2. Build keyboard and reduced-motion behavior into the first version.
-3. Keep visual effects purposeful, performant and resilient across screen sizes.
-4. Prefer understandable code and measured complexity over framework theater.
-5. Show what works, what is conceptual, and what still needs validation.
-
-[Live portfolio](https://ishandesigns.framer.website/) · [GitHub profile](https://github.com/ISSHAN2)
+[GitHub profile](https://github.com/ISSHAN2)

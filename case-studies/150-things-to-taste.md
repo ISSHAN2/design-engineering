@@ -1,6 +1,6 @@
 # 150 Things to Taste — interactive food journal
 
-**Status:** An existing browser-based HTML application was located in prior project files; source import and verification are pending.
+**Status:** The original 150-dish application has been recovered, modularized and published. [Live app](https://palate-tasting-journal.vercel.app/) · [Actual source](../projects/palate/). Embedded photographs with unverified reuse rights were omitted; credited remote images and graceful fallbacks remain.
 
 ## What it does
 
@@ -14,12 +14,12 @@ A curated collection of 150 dishes with cuisine navigation, search, dietary/flav
 - Browser persistence supports casual repeated use without account creation.
 - Export/import provides user-controlled portability.
 
-## Engineering improvements to make when importing
+## Engineering follow-up
 
-- Separate the 150-dish data from rendering and persistence logic.
+- Catalog, rendering logic and styles are now separate files; catalog integrity tests cover all 150 dishes.
 - Add schema validation and versioned import/export.
 - Check keyboard navigation, image descriptions and focus states.
 - Test storage failures, corrupted imports and mobile layouts.
 - Optimize images and avoid shipping giant base64 assets in the application shell.
 
-The original source should be imported rather than recreated from screenshots. Language claims will follow the actual implementation.
+This is the original application’s HTML, CSS and JavaScript, not a reconstruction from screenshots.

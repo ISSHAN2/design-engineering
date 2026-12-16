@@ -1,6 +1,6 @@
 # Life OS — a connected personal operating system
 
-**Status:** Product concept and design/implementation exploration. The original local application source has not yet been recovered for this repository.
+**Status:** Original application source recovered in a separate private repository. [Live Vercel frontend](https://life-os-design-preview-rho.vercel.app/) · [Original hosted application](https://life-os-personal-workspace.ishan2407myself.chatgpt.site). Vercel is a frontend preview; original account and data services are not included.
 
 ## Problem
 
@@ -30,7 +30,7 @@ A typed domain model, explicit interaction state, local-first persistence for th
 
 ## Next evidence to add
 
-- Original Life OS source and runnable setup.
+- Public-safe source export and independently verified runnable setup.
 - Recorded interaction flows and responsive states.
 - Architecture diagram, state transitions and test cases.
 - Specific implementation contributions and tradeoffs.
