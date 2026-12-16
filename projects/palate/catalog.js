@@ -129,7 +129,8 @@ const regions = [
         "flavor": "creamy",
         "photoTitle": "Pot pie",
         "kind": "main",
-        "new": true
+        "new": true,
+        "specificPhoto": true
       },
       {
         "id": "us-12",
@@ -139,7 +140,8 @@ const regions = [
         "flavor": "creamy",
         "photoTitle": "Bagel and cream cheese",
         "kind": "snack",
-        "new": true
+        "new": true,
+        "specificPhoto": true
       }
     ]
   },
@@ -240,7 +242,8 @@ const regions = [
         "diet": "V",
         "flavor": "creamy",
         "photoTitle": "Mushroom pie",
-        "kind": "main"
+        "kind": "main",
+        "specificPhoto": true
       },
       {
         "id": "gb-08",
@@ -321,7 +324,8 @@ const regions = [
         "diet": "N",
         "flavor": "spicy",
         "photoTitle": "Beef fry",
-        "kind": "main"
+        "kind": "main",
+        "specificPhoto": true
       },
       {
         "id": "in-05",
@@ -470,7 +474,8 @@ const regions = [
         "flavor": "creamy",
         "photoTitle": "Dahi ke kebab",
         "kind": "snack",
-        "new": true
+        "new": true,
+        "specificPhoto": true
       },
       {
         "id": "in-18",
@@ -541,7 +546,8 @@ const regions = [
         "flavor": "spicy",
         "photoTitle": "Patra (food)",
         "kind": "snack",
-        "new": true
+        "new": true,
+        "specificPhoto": true
       },
       {
         "id": "in-24",
@@ -694,7 +700,8 @@ const regions = [
         "flavor": "light",
         "photoTitle": "Fresh spring roll",
         "kind": "snack",
-        "new": true
+        "new": true,
+        "specificPhoto": true
       },
       {
         "id": "th-14",
@@ -704,7 +711,8 @@ const regions = [
         "flavor": "light",
         "photoTitle": "Hainanese chicken rice",
         "kind": "main",
-        "new": true
+        "new": true,
+        "specificPhoto": true
       },
       {
         "id": "th-15",
@@ -892,7 +900,8 @@ const regions = [
         "diet": "V",
         "flavor": "rich",
         "photoTitle": "Chow mein",
-        "kind": "main"
+        "kind": "main",
+        "specificPhoto": true
       },
       {
         "id": "cn-02",
@@ -933,7 +942,8 @@ const regions = [
         "diet": "N",
         "flavor": "spicy",
         "photoTitle": "Hot pot",
-        "kind": "main"
+        "kind": "main",
+        "specificPhoto": true
       },
       {
         "id": "cn-06",
@@ -1062,7 +1072,8 @@ const regions = [
         "flavor": "light",
         "photoTitle": "Hainanese chicken rice",
         "kind": "main",
-        "new": true
+        "new": true,
+        "specificPhoto": true
       }
     ]
   },
@@ -1100,7 +1111,8 @@ const regions = [
         "diet": "V",
         "flavor": "spicy",
         "photoTitle": "Enchilada",
-        "kind": "main"
+        "kind": "main",
+        "specificPhoto": true
       },
       {
         "id": "mx-04",
@@ -1118,7 +1130,8 @@ const regions = [
         "diet": "E",
         "flavor": "spicy",
         "photoTitle": "Chilaquiles",
-        "kind": "main"
+        "kind": "main",
+        "specificPhoto": true
       },
       {
         "id": "mx-06",
@@ -1136,7 +1149,8 @@ const regions = [
         "diet": "N",
         "flavor": "spicy",
         "photoTitle": "Pozole",
-        "kind": "main"
+        "kind": "main",
+        "specificPhoto": true
       },
       {
         "id": "mx-09",
@@ -1194,7 +1208,8 @@ const regions = [
         "flavor": "creamy",
         "photoTitle": "Sope",
         "kind": "snack",
-        "new": true
+        "new": true,
+        "specificPhoto": true
       },
       {
         "id": "mx-13",
@@ -1242,7 +1257,8 @@ const regions = [
         "diet": "N",
         "flavor": "light",
         "photoTitle": "Sushi",
-        "kind": "main"
+        "kind": "main",
+        "specificPhoto": true
       },
       {
         "id": "jp-04",
@@ -1278,7 +1294,8 @@ const regions = [
         "diet": "N",
         "flavor": "rich",
         "photoTitle": "Ramen",
-        "kind": "main"
+        "kind": "main",
+        "specificPhoto": true
       },
       {
         "id": "jp-08",
@@ -1312,7 +1329,8 @@ const regions = [
         "flavor": "rich",
         "photoTitle": "Jiaozi",
         "kind": "snack",
-        "new": true
+        "new": true,
+        "specificPhoto": true
       },
       {
         "id": "jp-11",
@@ -1418,7 +1436,8 @@ const regions = [
         "flavor": "rich",
         "photoTitle": "Galette complète",
         "kind": "main",
-        "new": true
+        "new": true,
+        "specificPhoto": true
       }
     ]
   },
@@ -1488,7 +1507,8 @@ const regions = [
         "flavor": "creamy",
         "photoTitle": "Gnocchi al gorgonzola",
         "kind": "main",
-        "new": true
+        "new": true,
+        "specificPhoto": true
       },
       {
         "id": "it-08",
@@ -1618,7 +1638,8 @@ const regions = [
         "diet": "V",
         "flavor": "creamy",
         "photoTitle": "Falafel",
-        "kind": "snack"
+        "kind": "snack",
+        "specificPhoto": true
       },
       {
         "id": "ww-04",

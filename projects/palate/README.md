@@ -25,3 +25,5 @@ Open http://localhost:8080. The original single-file prototype has been separate
 This is the existing project, with a public-catalog refactor. The 67 supplied embedded photographs are not redistributed in this version because their publication rights could not be confirmed. The catalog retains source links and Wikimedia lookup/fallback behavior. Photo completeness varies with external providers. No private journal progress is included.
 
 Run `node --check app.js && node --check catalog.js` for syntax checks and `node catalog.test.cjs` for catalog invariant tests.
+
+The revised interaction design separates Discover from My journal; cuisine drill-down, search, an accessible dish-detail dialog, compact progress and a surprise selection reduce the collection's cognitive load. The original browser progress format remains supported. In Settings, **Import your original photos** extracts the 67 previously embedded images from the original Palate.html to browser-local IndexedDB; the file is not uploaded or executed. Public photos remain source-linked and may be unavailable.

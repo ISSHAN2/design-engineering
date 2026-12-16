@@ -1,4 +1,4 @@
-"""Generate a read-only browser demo using wholly fictional fixture data."""
+"""Generate an interactive browser-local demo using wholly fictional fixture data."""
 import json
 import shutil
 import tempfile
@@ -42,18 +42,37 @@ def build():
         (DEMO / 'snapshots.json').write_text(json.dumps(snapshots, ensure_ascii=False, separators=(',',':')), encoding='utf-8')
     html = (ROOT / 'studio-web/index.html').read_text()
     html = html.replace('Fieldwork — Local Marketing Studio', 'Fieldwork — Interactive sample')
-    html = html.replace('>LOCAL<','>DEMO<').replace('>LIVE<','>SAMPLE<').replace('Local workspace','Read-only demo').replace('Runs on your laptop','Read-only browser sample')
-    html = html.replace('<body>','<body><div style="position:fixed;bottom:12px;right:12px;z-index:10000;background:#263945;color:white;padding:10px 14px;border-radius:8px;font:12px system-ui">Demo · fictional records · read-only</div>')
+    html = html.replace('>LOCAL<','>DEMO<').replace('>LIVE<','>SAMPLE<').replace('Local workspace','Sample workspace').replace('Runs on your laptop','Browser-local sample')
     (DEMO / 'index.html').write_text(html, encoding='utf-8')
     app = (ROOT / 'studio-web/app.js').read_text()
     start = app.index('async function request(path,body)')
     end = app.index('\nasync function load',start)
-    app = app[:start] + """let demoSnapshots;
+    app = app[:start] + """window.FIELDWORK_DEMO=true;
+let demoSnapshots, demoData;
+function saveDemo(){try{localStorage.setItem('fieldwork-demo-v2',JSON.stringify(demoData));}catch(e){console.warn('Local storage is unavailable. Changes last only for this session.');}}
 async function request(path,body){
- if(body || !path.startsWith('/api/state?')) throw Error('This is a read-only sample. Run Fieldwork locally to create, import or generate.');
  demoSnapshots ||= await fetch('/snapshots.json').then(r=>{if(!r.ok)throw Error('Sample data unavailable');return r.json()});
- const q=new URLSearchParams(path.split('?')[1]);const key=[q.get('days')||'90',q.get('brand')||'',q.get('platform')||''].join('|');
- return structuredClone(demoSnapshots[key]||demoSnapshots['90||']);
+ const base=demoSnapshots['90||'];
+ if(!demoData){
+  try{demoData=JSON.parse(localStorage.getItem('fieldwork-demo-v2'));}catch(e){}
+  if(!demoData||!Array.isArray(demoData.drafts)||!Array.isArray(demoData.jobs)){demoData={drafts:structuredClone(base.drafts),jobs:structuredClone(base.jobs)};saveDemo();}
+ }
+ if(path.startsWith('/api/state?')){
+  const q=new URLSearchParams(path.split('?')[1]);const key=[q.get('days')||'90',q.get('brand')||'',q.get('platform')||''].join('|');
+  return {...structuredClone(demoSnapshots[key]||base),drafts:structuredClone(demoData.drafts),jobs:structuredClone(demoData.jobs)};
+ }
+ if(path==='/api/jobs'&&body?.kind==='draft'&&body.request?.mode==='caption'){
+  const topic=(body.request.topic||base.analytics.questions?.[0]?.question||'Invoice checklist').trim().slice(0,500);
+  const created=new Date().toISOString(),id=crypto.randomUUID();
+  const claim=base.profile.approved_claims?.[0]||'Keep records organized and review before sending.';
+  const caption=topic+'\\n\\n'+claim+'\\n\\n'+(base.profile.cta||'Review the checklist before your next invoice.');
+  demoData.drafts.unshift({id,brand:base.profile.brand,created_at:created,caption,status:'draft_needs_review',mode:'caption',media:[],research_basis:{rationale:'Fictional workspace example based on the selected topic and sample business brief.',sources:[]},generation:'Deterministic browser-local sample; no model called.',flags:['Fictional example. Review before using any copy.'],daily:false});
+  demoData.jobs.unshift({id:crypto.randomUUID(),kind:'draft',status:'succeeded',stage:'Sample caption prepared',created_at:created,updated_at:created});saveDemo();return {id};
+ }
+ if(path==='/api/drafts'&&body){const d=demoData.drafts.find(x=>x.id===body.id);if(!d)throw Error('Draft not found');if(!['draft_needs_review','approved','archived'].includes(body.status))throw Error('Unsupported draft state');d.caption=String(body.caption||'').slice(0,10000);d.status=body.status;saveDemo();return {ok:true};}
+ if(path==='/api/export')return {...structuredClone(base),drafts:structuredClone(demoData.drafts),jobs:structuredClone(demoData.jobs)};
+ if(path.startsWith('/api/log/'))return {text:'Fictional sample execution. Caption generated deterministically in this browser; no real collection or AI model ran.'};
+ throw Error('This action requires the local Fieldwork application.');
 }
 """ + app[end:]
     (DEMO / 'app.js').write_text(app, encoding='utf-8')

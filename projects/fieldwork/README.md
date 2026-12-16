@@ -30,3 +30,7 @@ Optional local inference and image/video rendering require existing model softwa
 The studio is a single-user localhost prototype, not a secure public web service or automated publishing tool. Do not bind it to a public network. Public data retrieval is subject to source availability and terms. Research inferences require human review.
 
 The archive’s example data, historical reports, personal paths and media were excluded from this public export.
+
+## Interactive browser example
+
+The public demo builds fictional research fixtures with `python build_demo.py`. Visitors can filter those observations, create deterministic sample captions, edit, approve and archive drafts in browser-local storage. No live data collection, model inference, automated publishing or real client information is involved. The full local Python application retains the actual research and generation capabilities. The separate Workflow lab contains two sanitized archival API graphs showing the image and video pipelines.
