@@ -28,6 +28,8 @@ def build():
         job = enqueue(store, 'draft', {'mode': 'caption'}, 'fixture')
         folder = Path(tmp) / 'draft'; folder.mkdir()
         Worker(store).create(store.job(job), folder)
+        with store.connect() as db:
+            db.execute("UPDATE jobs SET status='succeeded',stage='Fictional sample draft prepared' WHERE id=?", (job,))
         store.save_draft({**store.drafts()[0], 'campaign_path': None, 'flags': ['Fictional sample draft, not a published post.']})
         snapshots = {}
         for days in (30,90,180,365):
@@ -40,7 +42,7 @@ def build():
         (DEMO / 'snapshots.json').write_text(json.dumps(snapshots, ensure_ascii=False, separators=(',',':')), encoding='utf-8')
     html = (ROOT / 'studio-web/index.html').read_text()
     html = html.replace('Fieldwork — Local Marketing Studio', 'Fieldwork — Interactive sample')
-    html = html.replace('>LOCAL<','>DEMO<').replace('Local workspace','Read-only demo')
+    html = html.replace('>LOCAL<','>DEMO<').replace('>LIVE<','>SAMPLE<').replace('Local workspace','Read-only demo').replace('Runs on your laptop','Read-only browser sample')
     html = html.replace('<body>','<body><div style="position:fixed;bottom:12px;right:12px;z-index:10000;background:#263945;color:white;padding:10px 14px;border-radius:8px;font:12px system-ui">Demo · fictional records · read-only</div>')
     (DEMO / 'index.html').write_text(html, encoding='utf-8')
     app = (ROOT / 'studio-web/app.js').read_text()
