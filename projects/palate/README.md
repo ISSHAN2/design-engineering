@@ -1,0 +1,27 @@
+# Palate — 150 things to taste
+
+A browser-first personal food journal containing 150 dishes across 12 cuisine collections. Explore, filter and track dishes; give tasted dishes a rating and save personal remarks. No backend or account is required.
+
+## Try it locally
+
+From this directory, run:
+
+```sh
+python -m http.server 8080
+```
+
+Open http://localhost:8080. The original single-file prototype has been separated into `index.html`, `styles.css`, `catalog.js` and `app.js` so presentation, data and interactions are independently inspectable.
+
+## Engineering details
+
+- Local storage with defensive JSON parsing and explicit save failure feedback.
+- Versioned JSON backup and restore; known dish IDs and rating/note validation.
+- Cuisine, dietary, flavor, tasting and rated/unrated filtering.
+- Lazy photo lookup with source links and a fallback when external providers decline requests.
+- Responsive CSS, labelled native form controls, progress semantics and reduced-motion considerations.
+
+## Scope
+
+This is the existing project, with a public-catalog refactor. The 67 supplied embedded photographs are not redistributed in this version because their publication rights could not be confirmed. The catalog retains source links and Wikimedia lookup/fallback behavior. Photo completeness varies with external providers. No private journal progress is included.
+
+Run `node --check app.js && node --check catalog.js` for syntax checks and `node catalog.test.cjs` for catalog invariant tests.
