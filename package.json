@@ -1,0 +1,8 @@
+{
+  "name": "design-engineering-interaction-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test experiments/state-store/*.test.js" },
+  "engines": { "node": ">=20" }
+}
