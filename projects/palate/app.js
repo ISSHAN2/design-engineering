@@ -6,7 +6,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 const byId=new Map(items.map(d=>[d.id,d]));
 const photoCache=new Map(), pending=new Set(), tried=new Map();let photoObserver,photoTimer,processing=false;
 const photoStore='tasting-list-photos-v6';
-const personalPhotos=new Map();
+const personalPhotos=new Map(Object.entries(window.PALATE_PHOTOS || {}));
 // Old versions could cache unrelated portraits. Start with a clean photo cache.
 try{localStorage.removeItem('tasting-list-photos-v4')}catch{}
 function photoMarkup(d){return `<span class="food-photo" data-photo="${d.id}"><span class="photo-placeholder"><svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="24" cy="24" r="15"/><circle cx="24" cy="24" r="10"/><path d="M5 5v13m-3-13v9a3 3 0 0 0 6 0V5m-3 13v25M43 5c-4 4-5 10-5 16h5V5Zm0 16v22"/></svg><span>Loading photo…</span></span><img alt="${esc(d.name)} — food reference" decoding="async"><a class="photo-source" target="_blank" rel="noopener noreferrer" hidden>Photo source</a><button type="button" class="reject-photo" title="Hide incorrect photo" aria-label="Hide incorrect photo" hidden>×</button></span>`}
