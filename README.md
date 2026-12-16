@@ -5,7 +5,7 @@ A working collection of interaction experiments, interface implementations, and 
 ## Start here
 
 - [Life OS — connected personal operating system](case-studies/life-os.md): cross-module architecture and interaction decisions for a large personal product.
-- [150 Things to Taste — interactive food journal](case-studies/150-things-to-taste.md): a smaller, complete browser-based product with saved state.
+- [150 Things to Taste — interactive food journal](case-studies/150-things-to-taste.md): original browser project and [TypeScript domain extraction with tests](palate-domain/).
 - [Interactive portfolio](case-studies/interactive-portfolio.md): visual engineering, SVG motion, navigation transitions and responsive composition.
 
 ## How this repository is organized
