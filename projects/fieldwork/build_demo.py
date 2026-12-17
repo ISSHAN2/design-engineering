@@ -32,7 +32,7 @@ def build():
         for i in range(36):
             brand = ('ExampleInvoice','ExampleLedger','ExampleStock')[i%3]
             title,copy,format=topics[(i+(i//12)*2)%len(topics)]
-            date = datetime.now(timezone.utc) - timedelta(days=i*2 + 1)
+            date = datetime.now(timezone.utc) - timedelta(days=(i*i*85)//1296 + 1)
             platform = ('linkedin','youtube','instagram')[(i+i//3)%3]
             posts.append(dict(brand=brand,platform=platform,url=f'https://example.com/fixture/{i}',
                               published_at=date.isoformat(),title=title,text=copy,format=format,

@@ -20,3 +20,4 @@
 @media(max-width:760px){.hero-copy .sprig{width:39px;top:7%}.hero-copy .sprig.right{bottom:5%}.wrap .hero-copy{padding-inline:42px}.hero-copy h1{font-size:clamp(38px,11vw,54px)}.hero-copy .primary{font-size:13px;padding-inline:12px}}
 .food-photo[style*="webp"] .photo-placeholder{background:#21170922;color:white}.food-photo[style*="webp"] .photo-placeholder span{display:none}.serving{color:white;filter:drop-shadow(0 1px 3px #0008)}
 @media(prefers-reduced-motion:reduce){.hero-copy .sprig,.hero-copy .sprig.right{animation:none}}
+.hero-copy svg.sprig,.featured-dish svg.serving,.palate-footer svg.footer-art{height:auto}.hero-copy svg.sprig{aspect-ratio:90/220}.featured-dish svg.serving{aspect-ratio:100/80}
