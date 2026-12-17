@@ -8,9 +8,15 @@
 /* A consistent terracotta accent, warm editorial paper and quiet line art. */
 .hero-copy{position:relative;overflow:hidden;isolation:isolate}.hero-copy::after{content:"";position:absolute;right:-62px;bottom:-85px;width:240px;height:240px;border:1px solid #e7b69b36;border-radius:50%;box-shadow:0 0 0 24px #e7b69b13,0 0 0 47px #e7b69b09;z-index:-1;pointer-events:none}.palate-footer{display:flex;gap:24px;align-items:center;padding:32px 0;margin-top:12px;flex-wrap:wrap}.footer-art{width:116px;height:72px;stroke:var(--accent);stroke-width:1.1;opacity:.72}.footer-brand{display:inline-block;margin-bottom:8px;font-size:28px}.palate-footer p{line-height:1.5;color:var(--muted)}.palate-footer>button{margin-left:auto}.food-photo.loaded .photo-placeholder{visibility:hidden}@media(max-width:650px){.palate-footer{gap:14px;padding:22px 0}.footer-art{width:76px;height:50px}.palate-footer>button{margin-left:0}.hero-copy::after{width:190px;height:190px;right:-60px;bottom:-80px}}
 
-.sprig{position:fixed;width:clamp(32px,calc(50vw - 610px),86px);top:30vh;left:0;color:var(--accent);opacity:.58;pointer-events:none;animation:ink 1.3s ease-out both;stroke-dasharray:350}.right{left:auto;right:0;top:52vh;transform:scaleX(-1);animation-delay:.12s}
 .serving{position:absolute;width:82px;top:43%;left:50%;transform:translate(-50%,-50%);color:#93361e}.serving g{transform-origin:14px 59px;animation:serve 1s ease-in-out infinite alternate}.featured-dish.ready .serving{display:none}.featured-dish.ready img,.hero-copy{animation:welcome .48s ease-out}.food-photo:not(.loaded):not(.unavailable) svg{animation:serve .85s ease-in-out infinite alternate}
 .section{content-visibility:auto;contain-intrinsic-size:auto 390px}
 @keyframes serve{to{transform:rotate(-10deg) translateY(-3px)}}@keyframes ink{from{stroke-dashoffset:350;opacity:0}}@keyframes welcome{from{opacity:.35;translate:0 5px}}
-@media(max-width:1300px){.sprig{position:absolute;top:84px;width:32px;z-index:1}.right{top:84px}.wrap .hero-copy{padding-inline:38px}.right{color:#c64a2e;filter:drop-shadow(0 0 2px white)}}
 @media(prefers-reduced-motion:reduce){.sprig,.serving g,.featured-dish.ready img,.hero-copy,.food-photo svg{animation:none!important}}
+
+.hero-copy .sprig{position:absolute;display:block;left:-6px;top:12%;width:clamp(42px,4vw,68px);color:#ffb88a;stroke-width:2.7;pointer-events:none;stroke-dasharray:350;transform-origin:bottom center;animation:ink 1.6s ease-out both,sway 3.2s ease-in-out infinite alternate}
+.hero-copy .sprig.right{left:auto;right:-5px;top:auto;bottom:9%;scale:-1 1;animation-delay:.15s,-2s}
+.wrap .hero-copy{padding-inline:clamp(58px,5.5vw,86px)}
+@keyframes sway{from{rotate:-6deg;translate:0 4px}to{rotate:7deg;translate:0 -9px}}
+@media(max-width:760px){.hero-copy .sprig{width:39px;top:7%}.hero-copy .sprig.right{bottom:5%}.wrap .hero-copy{padding-inline:42px}.hero-copy h1{font-size:clamp(38px,11vw,54px)}.hero-copy .primary{font-size:13px;padding-inline:12px}}
+.food-photo[style*="webp"] .photo-placeholder{background:#21170922;color:white}.food-photo[style*="webp"] .photo-placeholder span{display:none}.serving{color:white;filter:drop-shadow(0 1px 3px #0008)}
+@media(prefers-reduced-motion:reduce){.hero-copy .sprig,.hero-copy .sprig.right{animation:none}}
