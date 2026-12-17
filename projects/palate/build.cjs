@@ -22,6 +22,9 @@ async function build(){
  }
  if(Object.keys(index).length!==67)throw Error('Expected 67 curated photos');
  fs.appendFileSync(path.join(out,'photo-index.js'),'\nwindow.PALATE_IMAGE_FILES='+JSON.stringify(index)+';\nwindow.PALATE_LARGE_IMAGES='+JSON.stringify(variants)+';\n');
+ const read=file=>fs.readFileSync(path.join(out,file),'utf8');
+ const html=read('index.html').replace('<link rel="stylesheet" href="styles.css">',()=>'<style>'+read('styles.css')+'</style>').replace(/<script defer src="(.*?)"><\/script>/g,(_,file)=>'<script>'+read(file)+'</script>');
+ fs.writeFileSync(path.join(out,'index.html'),html);
  console.log('Optimized '+Object.keys(index).length+' photos: originals '+originalBytes+' bytes; card set '+thumbBytes+' bytes; detail set '+largeBytes+' bytes');
 }
 build().catch(e=>{console.error(e);process.exitCode=1});
