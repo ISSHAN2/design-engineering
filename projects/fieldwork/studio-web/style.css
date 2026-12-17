@@ -82,3 +82,4 @@ body .button,body select,body input,body textarea{border-radius:11px}
 @media(max-width:1050px){.compare{grid-template-columns:1fr}.browser-app .top-actions .pill{display:none}}
 @media(max-width:760px){body .sidebar{background:#fffffff2}body .sidebar .nav{color:#34564b}.browser-app .sidebar nav{display:flex;justify-content:space-around}.browser-app .sidebar nav button{flex:1}.compare .card{padding:16px}.top-actions{gap:5px}.org-switch{padding:7px}.ranking{grid-template-columns:minmax(0,1fr) auto 42px}}
 @media(prefers-reduced-motion:reduce){.stack{animation:none}}
+.org-switch{max-width:36vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.browser-app .nav[hidden]{display:none!important}
