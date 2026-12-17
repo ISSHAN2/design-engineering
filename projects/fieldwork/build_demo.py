@@ -67,24 +67,24 @@ def build():
     app = app[:start] + """window.FIELDWORK_DEMO=true;
 let demoData;const demoCache=new Map();
 function sampleState(key){if(!/^(30|90|180|365)\\|(ExampleInvoice|ExampleLedger|ExampleStock)?\\|(linkedin|youtube|instagram)?$/.test(key))key='90||';if(!demoCache.has(key))demoCache.set(key,fetch('/state-'+key.replaceAll('|','--')+'.json').then(r=>{if(!r.ok)throw Error('Sample data unavailable');return r.json()}).catch(e=>{demoCache.delete(key);throw e}));return demoCache.get(key);}
-function saveDemo(){try{localStorage.setItem('fieldwork-demo-v3',JSON.stringify(demoData));}catch(e){toast('Local storage unavailable. Changes last only for this session.',true);}}
+function saveDemo(){try{localStorage.setItem(draftKey,JSON.stringify(demoData));}catch(e){toast('Local storage unavailable. Changes last only for this session.',true);}}
 async function request(path,body){
- const base=await sampleState('90||');
+ const base=org?ownState():await sampleState('90||');
  if(!demoData){
-  try{demoData=JSON.parse(localStorage.getItem('fieldwork-demo-v3')||localStorage.getItem('fieldwork-demo-v2'));}catch(e){}
+  try{demoData=JSON.parse(localStorage.getItem(draftKey)||(!org&&localStorage.getItem('fieldwork-demo-v2')));}catch(e){}
   if(!demoData||!Array.isArray(demoData.drafts)||!Array.isArray(demoData.jobs)){demoData={drafts:structuredClone(base.drafts),jobs:structuredClone(base.jobs)};saveDemo();}
  }
  if(path.startsWith('/api/state?')){
   const q=new URLSearchParams(path.split('?')[1]);const key=[q.get('days')||'90',q.get('brand')||'',q.get('platform')||''].join('|');
-  return {...structuredClone(await sampleState(key)),drafts:structuredClone(demoData.drafts),jobs:structuredClone(demoData.jobs)};
+  return {...structuredClone(org?base:await sampleState(key)),drafts:structuredClone(demoData.drafts),jobs:structuredClone(demoData.jobs)};
  }
  if(path==='/api/jobs'&&body?.kind==='draft'&&body.request?.mode==='caption'){
   const selected=base.analytics.posts.find(p=>p.id===body.request.source_id);if(body.request.source_id&&!selected)throw Error('Selected source unavailable');
   const topic=(body.request.topic||selected?.title||base.analytics.questions?.[0]?.question||'Invoice checklist').trim().slice(0,500);
   const created=new Date().toISOString(),id=crypto.randomUUID();
-  const claim=base.profile.approved_claims?.[0]||'Keep records organized and review before sending.';
-  const caption=topic+'\\n\\n'+claim+'\\n\\n'+(base.profile.cta||'Review the checklist before your next invoice.');
-  demoData.drafts.unshift({id,brand:base.profile.brand,created_at:created,caption,status:'draft_needs_review',mode:'caption',media:[],channel:body.request.channel||'Unassigned',planned_date:body.request.planned_date||'',research_basis:{rationale:selected?'Fictional editorial topic linked to the selected sample observation.':'Original editorial topic and fictional business brief.',post_id:selected?.id||null,sources:selected?[selected.url]:[]},generation:'Deterministic browser-local sample; no model called.',flags:['Fictional example. Review before using any copy.'],daily:false});
+  if(org&&!body.request.topic?.trim()&&!selected)throw Error('Enter a topic or choose a source post.');const claim=base.profile.approved_claims?.[0]||'Keep records organized and review before sending.';
+  const caption=org?[topic,org.message,org.cta].filter(Boolean).join('\\n\\n'):topic+'\\n\\n'+claim+'\\n\\n'+(base.profile.cta||'Review the checklist before your next invoice.');
+  demoData.drafts.unshift({id,brand:base.profile.brand,created_at:created,caption,status:'draft_needs_review',mode:'caption',media:[],channel:body.request.channel||'Unassigned',planned_date:body.request.planned_date||'',research_basis:{rationale:org?(selected?'Based on your saved competitor post.':'Based on your organization brief.'):selected?'Fictional editorial topic linked to the selected sample observation.':'Original editorial topic and fictional business brief.',post_id:selected?.id||null,sources:selected?[selected.url]:[]},generation:'Deterministic browser-local sample; no model called.',flags:org?[]:['Fictional example. Review before using any copy.'],daily:false});
   demoData.jobs.unshift({id:crypto.randomUUID(),kind:'draft',status:'succeeded',stage:'Sample caption prepared',created_at:created,updated_at:created});saveDemo();return {id};
  }
  if(path==='/api/drafts'&&body){const d=demoData.drafts.find(x=>x.id===body.id);if(!d)throw Error('Draft not found');if(!['draft_needs_review','approved','archived'].includes(body.status))throw Error('Unsupported draft state');d.caption=String(body.caption||'').slice(0,10000);d.status=body.status;d.channel=body.channel||d.channel||'Unassigned';d.planned_date=body.planned_date??d.planned_date??'';saveDemo();return {ok:true};}
@@ -93,6 +93,7 @@ async function request(path,body){
  throw Error('This action requires the local Fieldwork application.');
 }
 """ + app[end:]
+    app = app.replace('window.FIELDWORK_DEMO=true;', 'window.FIELDWORK_DEMO=true;\n'+(ROOT / 'studio-web/organizations.js').read_text())
     (DEMO / 'app.js').write_text(app, encoding='utf-8')
     shutil.copyfile(ROOT / 'studio-web/style.css',DEMO / 'style.css')
 
