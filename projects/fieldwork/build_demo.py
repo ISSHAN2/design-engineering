@@ -39,7 +39,9 @@ def build():
                     row['token']='demo'
                     row['system']['sources']='Synthetic sample records only. Not live marketing data.'
                     snapshots[f'{days}|{brand}|{platform}'] = row
-        (DEMO / 'snapshots.json').write_text(json.dumps(snapshots, ensure_ascii=False, separators=(',',':')), encoding='utf-8')
+        for key, row in snapshots.items():
+            name = key.replace('|', '--') or 'default'
+            (DEMO / f'state-{name}.json').write_text(json.dumps(row, ensure_ascii=False, separators=(',',':')), encoding='utf-8')
     html = (ROOT / 'studio-web/index.html').read_text()
     html = html.replace('Fieldwork — Local Marketing Studio', 'Fieldwork — Interactive sample')
     html = html.replace('>LOCAL<','>DEMO<').replace('>LIVE<','>SAMPLE<').replace('Local workspace','Sample workspace').replace('Runs on your laptop','Browser-local sample')
@@ -48,18 +50,18 @@ def build():
     start = app.index('async function request(path,body)')
     end = app.index('\nasync function load',start)
     app = app[:start] + """window.FIELDWORK_DEMO=true;
-let demoSnapshots, demoData;
-function saveDemo(){try{localStorage.setItem('fieldwork-demo-v2',JSON.stringify(demoData));}catch(e){console.warn('Local storage is unavailable. Changes last only for this session.');}}
+let demoData;const demoCache=new Map();
+function sampleState(key){if(!/^(30|90|180|365)\\|(ExampleInvoice|ExampleLedger)?\\|(demo)?$/.test(key))key='90||';if(!demoCache.has(key))demoCache.set(key,fetch('/state-'+key.replaceAll('|','--')+'.json').then(r=>{if(!r.ok)throw Error('Sample data unavailable');return r.json()}).catch(e=>{demoCache.delete(key);throw e}));return demoCache.get(key);}
+function saveDemo(){try{localStorage.setItem('fieldwork-demo-v2',JSON.stringify(demoData));}catch(e){toast('Local storage unavailable. Changes last only for this session.',true);}}
 async function request(path,body){
- demoSnapshots ||= await fetch('/snapshots.json').then(r=>{if(!r.ok)throw Error('Sample data unavailable');return r.json()});
- const base=demoSnapshots['90||'];
+ const base=await sampleState('90||');
  if(!demoData){
   try{demoData=JSON.parse(localStorage.getItem('fieldwork-demo-v2'));}catch(e){}
   if(!demoData||!Array.isArray(demoData.drafts)||!Array.isArray(demoData.jobs)){demoData={drafts:structuredClone(base.drafts),jobs:structuredClone(base.jobs)};saveDemo();}
  }
  if(path.startsWith('/api/state?')){
   const q=new URLSearchParams(path.split('?')[1]);const key=[q.get('days')||'90',q.get('brand')||'',q.get('platform')||''].join('|');
-  return {...structuredClone(demoSnapshots[key]||base),drafts:structuredClone(demoData.drafts),jobs:structuredClone(demoData.jobs)};
+  return {...structuredClone(await sampleState(key)),drafts:structuredClone(demoData.drafts),jobs:structuredClone(demoData.jobs)};
  }
  if(path==='/api/jobs'&&body?.kind==='draft'&&body.request?.mode==='caption'){
   const topic=(body.request.topic||base.analytics.questions?.[0]?.question||'Invoice checklist').trim().slice(0,500);

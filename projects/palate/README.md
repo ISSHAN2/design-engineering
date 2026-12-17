@@ -27,3 +27,7 @@ This is the existing project, with a public-catalog refactor. The 67 supplied em
 Run `node --check app.js && node --check catalog.js` for syntax checks and `node catalog.test.cjs` for catalog invariant tests.
 
 The revised interaction design separates Discover from My journal; cuisine drill-down, search, an accessible dish-detail dialog, compact progress and a surprise selection reduce the collection's cognitive load. The original browser progress format remains supported. In Settings, **Import your original photos** extracts the 67 previously embedded images from the original Palate.html to browser-local IndexedDB; the file is not uploaded or executed. Public photos remain source-linked and may be unavailable.
+
+## Production build
+
+Run `node build.cjs` then serve the generated `public/` directory. The 67 existing curated photos are decoded into individual files during build, rather than loading 17.6 MB of base64 scripts before the interface starts. Source-directory previews load only required photo chunks. The original files remain unchanged, and imported personal photos retain priority. External reference images for remaining dishes still depend on their source availability.
