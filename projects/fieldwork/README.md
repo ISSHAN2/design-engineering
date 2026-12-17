@@ -25,7 +25,7 @@ python research.py --help
 - Asynchronous jobs and reviewable drafts: studio_jobs.py.
 - CLI researcher, discovery, evidence selection and decision workflows: research.py, discovery.py, intelligence.py, decision.py.
 
-Optional local inference and image/video rendering require existing model software and compatible workflow files. Configure FIELDWORK_LLAMACPP, FIELDWORK_GGUF_MODEL, FIELDWORK_IMAGE_TEMPLATE, FIELDWORK_VIDEO_SOURCE, and FIELDWORK_COMFYUI_INSTALL where applicable. GPU workflows are intentionally not bundled and have not been verified in this public export. No private runs, generated media or personal databases are included.
+Optional local inference and image/video rendering require existing model software and compatible workflow dependencies. The repository includes the sanitized [image](../workflow-lab/graphs/image.json) and [video](../workflow-lab/graphs/video.json) API graphs, and the local adapters now use them by default. See [ComfyUI setup and requirements](WORKFLOWS.md). GPU execution has not been verified in this public export. No private runs, generated media or personal databases are included.
 
 The studio is a single-user localhost prototype, not a secure public web service or automated publishing tool. Do not bind it to a public network. Public data retrieval is subject to source availability and terms. Research inferences require human review.
 
@@ -34,3 +34,8 @@ The archive’s example data, historical reports, personal paths and media were 
 ## Interactive browser example
 
 The public demo builds fictional research fixtures with `python build_demo.py`. Visitors can filter those observations, create deterministic sample captions, edit, approve and archive drafts in browser-local storage. No live data collection, model inference, automated publishing or real client information is involved. The full local Python application retains the actual research and generation capabilities. The separate Workflow lab contains two sanitized archival API graphs showing the image and video pipelines.
+
+## Editorial workflow
+
+Research briefing → evidence library → linked draft → review → editorial calendar. The planned date and channel are stored with each draft; nothing publishes or schedules externally. Evidence prioritization uses distinct observed brands and repeated question titles, not inferred customer demand. Coverage follows your configured business keywords. See the [product benchmark, design rationale and limitations](RESEARCH-AND-DESIGN.md).
+

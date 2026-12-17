@@ -16,14 +16,16 @@ import uuid
 from pathlib import Path
 from decision_engine import read_json
 
-IMAGE_TEMPLATE = Path(os.getenv("FIELDWORK_IMAGE_TEMPLATE", "workflows/image-template.json"))
-VIDEO_SOURCE = Path(os.getenv("FIELDWORK_VIDEO_SOURCE", "workflows/video-source.py"))
+ARCHIVE = Path(__file__).resolve().parent.parent/'workflow-lab'/'graphs'
+IMAGE_TEMPLATE = Path(os.getenv("FIELDWORK_IMAGE_TEMPLATE", str(ARCHIVE/'image.json')))
+VIDEO_SOURCE = Path(os.environ["FIELDWORK_VIDEO_SOURCE"]) if os.getenv("FIELDWORK_VIDEO_SOURCE") else None
+VIDEO_TEMPLATE = Path(os.getenv("FIELDWORK_VIDEO_TEMPLATE",str(ARCHIVE/'video.json')))
 
 
 def image_graph(prompt, seed, prefix):
     graph = read_json(IMAGE_TEMPLATE)
     # Do not carry over a private character identity or realism adapter.
-    graph.pop('4'); graph.pop('11')
+    graph.pop('4',None); graph.pop('11',None)
     graph['8']['inputs']['model'] = ['1', 0]
     graph['5']['inputs']['text'] = prompt
     graph['2']['inputs']['clip_name'] = 'qwen3vl_4b_fp8_scaled.safetensors'
@@ -34,10 +36,19 @@ def image_graph(prompt, seed, prefix):
 
 
 def video_graph(prompt, image, seed, prefix, width=512, height=320):
-    spec = importlib.util.spec_from_file_location('campaign_existing_ltx', VIDEO_SOURCE)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.build(image, width, height, 73, seed, prefix, prompt)
+    if VIDEO_SOURCE:
+        spec = importlib.util.spec_from_file_location('campaign_existing_ltx', VIDEO_SOURCE)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.build(image, width, height, 73, seed, prefix, prompt)
+    graph=read_json(VIDEO_TEMPLATE)
+    graph['6']['inputs']['image']=image
+    graph['9']['inputs']['text']=prompt
+    graph['12']['inputs'].update(width=width//2,height=height//2,length=73)
+    graph['17']['inputs']['noise_seed']=seed
+    graph['25']['inputs']['noise_seed']=seed
+    graph['31']['inputs']['filename_prefix']=prefix
+    return graph
 
 
 def api(base, path, value=None):
@@ -180,3 +191,4 @@ def main(argv=None):
 
 if __name__ == '__main__':
     raise SystemExit(main())
+

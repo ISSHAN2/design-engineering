@@ -16,6 +16,7 @@ from pathlib import Path
 from campaign import validate_campaign
 from studio_data import DATA,ENGINE,Store,analytics,canonical_url,hashtag_candidates,import_keywords,import_series,parse_csv,utcnow
 from studio_jobs import Worker,enqueue,schedule_daily,seed_existing
+from studio_planning import editorial_fields,opportunities,business_topics
 
 STATIC=ENGINE/'studio-web'
 
@@ -42,6 +43,8 @@ def state(store,query=None):
     seeds=store.get('profile')['research']['keywords']
     for field in ('keywords','phrases'):
         report[field].sort(key=lambda r:(not any(seed.casefold() in r['term'].casefold() for seed in seeds),-r['posts'],r['term']))
+    report['opportunities']=opportunities(report)
+    report['business_topics']=business_topics(report,seeds)
     report['hashtag_candidates']=hashtag_candidates(report['hashtags'],store.get('profile'),[p['brand'] for p in posts])
     drafts=store.drafts()
     for draft in drafts:
@@ -165,6 +168,9 @@ class Handler(BaseHTTPRequestHandler):
                 kind=value.get('kind');request=value.get('request',{})
                 if not isinstance(request,dict):raise ValueError('Invalid job request')
                 if kind in ('draft','daily') and request.get('mode','image') not in ('caption','image','video'):raise ValueError('Invalid output mode')
+                if kind in ('draft','daily'):
+                    editorial_fields(request)
+                    if request.get('source_id') and not any(p['id']==request['source_id'] for p in store.posts()):raise ValueError('Unknown research source')
                 if kind=='daily':
                     settings=store.get('daily');day=datetime.now(timezone(timedelta(minutes=settings['offset_minutes']))).date().isoformat()
                     request.update(date=day,mode=settings['mode'],use_local_model=settings['use_local_model'])
@@ -212,7 +218,7 @@ class Handler(BaseHTTPRequestHandler):
                 status=value.get('status',draft['status'])
                 if not isinstance(caption,str) or not 1<=len(caption)<=6000:raise ValueError('Caption must contain 1–6000 characters')
                 if status not in ('draft_needs_review','approved','archived'):raise ValueError('Invalid review status')
-                draft.update(caption=caption,status=status,edited_at=utcnow());store.save_draft(draft)
+                draft.update(caption=caption,status=status,edited_at=utcnow(),**editorial_fields({**draft,**value}));store.save_draft(draft)
                 return self.send_json({'saved':True})
             return self.send_json({'error':'Not found'},404)
         except (OSError,ValueError,TypeError,KeyError,IndexError,sqlite3.Error) as error:self.send_json({'error':str(error)},400)
@@ -238,3 +244,4 @@ def main():
 
 
 if __name__=='__main__':main()
+

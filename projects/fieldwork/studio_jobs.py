@@ -51,7 +51,7 @@ def seed_existing(store):
     store.set('seeded_existing', True)
 
 
-def build_draft_brief(store,identifier,topic=None,visual=None):
+def build_draft_brief(store,identifier,topic=None,visual=None,source_id=None):
     profile=copy.deepcopy(store.get('profile'))
     corpus=analytics(store.posts(),days=365)
     candidates=[q for q in corpus['questions'] if q['brand']==profile['brand']] or corpus['questions']
@@ -64,6 +64,11 @@ def build_draft_brief(store,identifier,topic=None,visual=None):
     if topic:
         if not isinstance(topic,str) or len(topic)>1500:raise ValueError('Topic must be at most 1500 characters')
         hook=topic.strip();chosen=None
+    if source_id:
+        source=next((p for p in store.posts() if p['id']==source_id),None)
+        if source is None:raise ValueError('Selected source is no longer in the research corpus')
+        chosen={'question':source['title'],'url':source['url'],'brand':source['brand']}
+        if not topic:hook=source['title']
     caption=f'{hook}\n\n{profile["brand"]}: {claim}\n\n{profile["cta"]}'
     candidates=hashtag_candidates(corpus['hashtags'],profile,[p['brand'] for p in corpus['posts']])[:3]
     if candidates:caption+='\n\n'+' '.join('#'+r['term'] for r in candidates)
@@ -80,7 +85,10 @@ def build_draft_brief(store,identifier,topic=None,visual=None):
            'sources':([chosen['url']] if chosen else [])+profile.get('claim_sources',[]),'post_id':next((p['id'] for p in corpus['posts'] if chosen and p['url']==chosen['url']),None),
            'corpus_count':corpus['count'],'claim_basis':'Vendor statement or operator-supplied allowlist; not independently tested.'}
     basis['hashtag_candidates']=candidates
-    if topic:basis['rationale']='Operator-supplied editorial topic, not an observed demand or performance finding.'
+    if source_id:
+        basis['post_id']=source_id
+        basis['rationale']='Editorial topic grounded in the selected observed post; not evidence of audience demand or a performance guarantee.'
+    elif topic:basis['rationale']='Operator-supplied editorial topic, not an observed demand or performance finding.'
     return validate_campaign(profile),basis
 
 
@@ -174,7 +182,7 @@ class Worker:
                     try:self.research(job,folder)
                     except (OSError,ValueError) as error:refresh_warnings.append('Website refresh unavailable; old snapshot retained: '+str(error))
         stage(self.store,job['id'],'Selecting a source-backed topic and allowed product claim')
-        brief,basis=build_draft_brief(self.store,job['id'],request.get('topic'),request.get('visual_brief'))
+        brief,basis=build_draft_brief(self.store,job['id'],request.get('topic'),request.get('visual_brief'),request.get('source_id'))
         profile=self.store.get('profile')
         path=self.store.get('research_path')
         report=None
@@ -202,6 +210,8 @@ class Worker:
         campaign_path=folder/'campaign.json';campaign_path.write_text(json.dumps(packet,ensure_ascii=False,indent=2),encoding='utf-8')
         value={'id':job['id'],'brand':brief['brand'],'created_at':utcnow(),'caption':brief['caption_draft'],'status':'generating' if mode!='caption' else 'draft_needs_review',
                'mode':mode,'media':[],'research_basis':basis,'generation':generation,'daily':job['kind']=='daily','flags':flags,'campaign_path':str(campaign_path),'image_prompt':packet['posts'][0]['image_prompt'],'video_prompt':packet['posts'][0]['video_prompt']}
+        from studio_planning import editorial_fields
+        value.update(editorial_fields(request))
         self.store.save_draft(value)
         try:
             if mode!='caption':
@@ -252,3 +262,4 @@ class Worker:
             except Exception as error:
                 stage(self.store,job['id'],'Needs attention','failed',error=str(error)[:1500])
                 self.store.event('job_failed',job['id']+': '+str(error))
+

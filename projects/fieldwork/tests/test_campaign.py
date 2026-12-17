@@ -7,7 +7,7 @@ import hashlib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from campaign import package, validate_cache, validate_campaign
-from media import IMAGE_TEMPLATE, VIDEO_SOURCE, image_graph, output_records, validate_graph, video_graph
+from media import IMAGE_TEMPLATE, VIDEO_SOURCE, VIDEO_TEMPLATE, image_graph, output_records, validate_graph, video_graph
 from bundle_campaign import bundle
 
 
@@ -39,7 +39,7 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(value['claims'][0]['source'],'https://example.com/product')
         self.assertEqual(value['posts'][0]['caption'],'An independent editorial draft.')
 
-    @unittest.skipUnless(VIDEO_SOURCE.is_file(), "Optional local media workflow not installed")
+    @unittest.skipUnless((VIDEO_SOURCE and VIDEO_SOURCE.is_file()) or VIDEO_TEMPLATE.is_file(), "Optional local media workflow not installed")
     def test_square_video_profile_uses_requested_geometry(self):
         graph=video_graph('A shopkeeper','new-frame.png',42,'campaign/test',512,512)
         latents=[n for n in graph.values() if n['class_type']=='EmptyLTXVLatentVideo']
@@ -55,7 +55,7 @@ class CampaignTests(unittest.TestCase):
         self.assertNotIn('minnieperson',json.dumps(graph).lower())
         self.assertEqual(graph['5']['inputs']['text'],'A commercial product photo')
 
-    @unittest.skipUnless(VIDEO_SOURCE.is_file(), "Optional local media workflow not installed")
+    @unittest.skipUnless((VIDEO_SOURCE and VIDEO_SOURCE.is_file()) or VIDEO_TEMPLATE.is_file(), "Optional local media workflow not installed")
     def test_video_reuse_replaces_project_specific_prompt_and_first_frame(self):
         graph=video_graph('A product explainer shot','new-frame.png',42,'campaign/test')
         encoded=json.dumps(graph)
@@ -90,3 +90,4 @@ class CampaignTests(unittest.TestCase):
             (root/'video'/'job.json').write_text(json.dumps({'status':'rendered_needs_visual_review','kind':'video','campaign_sha256':'wrong'}))
             with self.assertRaises(ValueError):bundle(campaign,root/'image',root/'video',root/'rejected')
             self.assertFalse((root/'rejected').exists())
+

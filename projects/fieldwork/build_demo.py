@@ -16,14 +16,29 @@ def build():
     with tempfile.TemporaryDirectory() as tmp:
         store = Store(Path(tmp) / 'fixture.sqlite3')
         posts = []
-        topics = ['Invoice checklist for freelancers', 'Inventory workflow tutorial', 'How to reconcile invoices', 'Billing and stock questions']
-        for i in range(12):
-            brand = 'ExampleInvoice' if i % 2 == 0 else 'ExampleLedger'
-            title = topics[i % len(topics)]
-            date = datetime.now(timezone.utc) - timedelta(days=i * 6 + 1)
-            posts.append(dict(brand=brand, platform='demo', url=f'https://example.com/fixture/{i}',
-                              published_at=date.isoformat(), title=title, text=f'{title}. Fictional editorial example. #Invoicing #SmallBusiness',
-                              views=140 + i * 67, likes=12 + i * 3, comments=2 + i % 4, source_kind='synthetic_fixture'))
+        topics = [
+          ('How to reconcile invoices?', 'Invoice reconciliation checklist for freelancers. Match each payment to an invoice. #Invoicing', 'carousel'),
+          ('What causes inventory discrepancies?', 'Stock counts, returned items and missing receipts. #Inventory', 'video'),
+          ('How to reconcile invoices?', 'A walkthrough of invoice and receipt consistency. #Bookkeeping', 'tutorial'),
+          ('How do I track overdue invoices?', 'Review due dates and follow up with customers. #Invoicing', 'article'),
+          ('GST billing checklist', 'Check invoice details before filing. #GSTBilling', 'carousel'),
+          ('How do I organize supplier records?', 'Compare purchase orders with delivery records. #Inventory', 'article'),
+          ('What causes inventory discrepancies?', 'Review warehouse transfers and stock counts. #Inventory', 'video'),
+          ('Invoice reminders without awkward calls', 'A practical communication workflow for outstanding bills. #CashFlow', 'article'),
+          ('How do I track overdue invoices?', 'A method for organizing receivables by due date. #Invoicing', 'carousel'),
+          ('Recurring invoice workflow', 'Set a review cadence for regular customers. #Invoicing', 'tutorial'),
+          ('What should an expense record include?', 'Capture receipts and verify the transaction. #Bookkeeping', 'article'),
+          ('Stock count checklist', 'Review stock records and document corrections. #Inventory', 'carousel')]
+        for i in range(36):
+            brand = ('ExampleInvoice','ExampleLedger','ExampleStock')[i%3]
+            title,copy,format=topics[(i+(i//12)*2)%len(topics)]
+            date = datetime.now(timezone.utc) - timedelta(days=i*2 + 1)
+            platform = ('linkedin','youtube','instagram')[(i+i//3)%3]
+            posts.append(dict(brand=brand,platform=platform,url=f'https://example.com/fixture/{i}',
+                              published_at=date.isoformat(),title=title,text=copy,format=format,
+                              views=None if i%7==0 else 120+(i*173)%3200,
+                              likes=None if i%5==0 else 12+(i*19)%200,
+                              comments=None if i%5==0 else 2+i%13,source_kind='synthetic_fixture'))
         store.import_posts(posts)
         job = enqueue(store, 'draft', {'mode': 'caption'}, 'fixture')
         folder = Path(tmp) / 'draft'; folder.mkdir()
@@ -33,8 +48,8 @@ def build():
         store.save_draft({**store.drafts()[0], 'campaign_path': None, 'flags': ['Fictional sample draft, not a published post.']})
         snapshots = {}
         for days in (30,90,180,365):
-            for brand in ('','ExampleInvoice','ExampleLedger'):
-                for platform in ('','demo'):
+            for brand in ('','ExampleInvoice','ExampleLedger','ExampleStock'):
+                for platform in ('','linkedin','youtube','instagram'):
                     row = state(store, {'days':[str(days)], 'brand':[brand], 'platform':[platform]})
                     row['token']='demo'
                     row['system']['sources']='Synthetic sample records only. Not live marketing data.'
@@ -51,12 +66,12 @@ def build():
     end = app.index('\nasync function load',start)
     app = app[:start] + """window.FIELDWORK_DEMO=true;
 let demoData;const demoCache=new Map();
-function sampleState(key){if(!/^(30|90|180|365)\\|(ExampleInvoice|ExampleLedger)?\\|(demo)?$/.test(key))key='90||';if(!demoCache.has(key))demoCache.set(key,fetch('/state-'+key.replaceAll('|','--')+'.json').then(r=>{if(!r.ok)throw Error('Sample data unavailable');return r.json()}).catch(e=>{demoCache.delete(key);throw e}));return demoCache.get(key);}
-function saveDemo(){try{localStorage.setItem('fieldwork-demo-v2',JSON.stringify(demoData));}catch(e){toast('Local storage unavailable. Changes last only for this session.',true);}}
+function sampleState(key){if(!/^(30|90|180|365)\\|(ExampleInvoice|ExampleLedger|ExampleStock)?\\|(linkedin|youtube|instagram)?$/.test(key))key='90||';if(!demoCache.has(key))demoCache.set(key,fetch('/state-'+key.replaceAll('|','--')+'.json').then(r=>{if(!r.ok)throw Error('Sample data unavailable');return r.json()}).catch(e=>{demoCache.delete(key);throw e}));return demoCache.get(key);}
+function saveDemo(){try{localStorage.setItem('fieldwork-demo-v3',JSON.stringify(demoData));}catch(e){toast('Local storage unavailable. Changes last only for this session.',true);}}
 async function request(path,body){
  const base=await sampleState('90||');
  if(!demoData){
-  try{demoData=JSON.parse(localStorage.getItem('fieldwork-demo-v2'));}catch(e){}
+  try{demoData=JSON.parse(localStorage.getItem('fieldwork-demo-v3')||localStorage.getItem('fieldwork-demo-v2'));}catch(e){}
   if(!demoData||!Array.isArray(demoData.drafts)||!Array.isArray(demoData.jobs)){demoData={drafts:structuredClone(base.drafts),jobs:structuredClone(base.jobs)};saveDemo();}
  }
  if(path.startsWith('/api/state?')){
@@ -64,14 +79,15 @@ async function request(path,body){
   return {...structuredClone(await sampleState(key)),drafts:structuredClone(demoData.drafts),jobs:structuredClone(demoData.jobs)};
  }
  if(path==='/api/jobs'&&body?.kind==='draft'&&body.request?.mode==='caption'){
-  const topic=(body.request.topic||base.analytics.questions?.[0]?.question||'Invoice checklist').trim().slice(0,500);
+  const selected=base.analytics.posts.find(p=>p.id===body.request.source_id);if(body.request.source_id&&!selected)throw Error('Selected source unavailable');
+  const topic=(body.request.topic||selected?.title||base.analytics.questions?.[0]?.question||'Invoice checklist').trim().slice(0,500);
   const created=new Date().toISOString(),id=crypto.randomUUID();
   const claim=base.profile.approved_claims?.[0]||'Keep records organized and review before sending.';
   const caption=topic+'\\n\\n'+claim+'\\n\\n'+(base.profile.cta||'Review the checklist before your next invoice.');
-  demoData.drafts.unshift({id,brand:base.profile.brand,created_at:created,caption,status:'draft_needs_review',mode:'caption',media:[],research_basis:{rationale:'Fictional workspace example based on the selected topic and sample business brief.',sources:[]},generation:'Deterministic browser-local sample; no model called.',flags:['Fictional example. Review before using any copy.'],daily:false});
+  demoData.drafts.unshift({id,brand:base.profile.brand,created_at:created,caption,status:'draft_needs_review',mode:'caption',media:[],channel:body.request.channel||'Unassigned',planned_date:body.request.planned_date||'',research_basis:{rationale:selected?'Fictional editorial topic linked to the selected sample observation.':'Original editorial topic and fictional business brief.',post_id:selected?.id||null,sources:selected?[selected.url]:[]},generation:'Deterministic browser-local sample; no model called.',flags:['Fictional example. Review before using any copy.'],daily:false});
   demoData.jobs.unshift({id:crypto.randomUUID(),kind:'draft',status:'succeeded',stage:'Sample caption prepared',created_at:created,updated_at:created});saveDemo();return {id};
  }
- if(path==='/api/drafts'&&body){const d=demoData.drafts.find(x=>x.id===body.id);if(!d)throw Error('Draft not found');if(!['draft_needs_review','approved','archived'].includes(body.status))throw Error('Unsupported draft state');d.caption=String(body.caption||'').slice(0,10000);d.status=body.status;saveDemo();return {ok:true};}
+ if(path==='/api/drafts'&&body){const d=demoData.drafts.find(x=>x.id===body.id);if(!d)throw Error('Draft not found');if(!['draft_needs_review','approved','archived'].includes(body.status))throw Error('Unsupported draft state');d.caption=String(body.caption||'').slice(0,10000);d.status=body.status;d.channel=body.channel||d.channel||'Unassigned';d.planned_date=body.planned_date??d.planned_date??'';saveDemo();return {ok:true};}
  if(path==='/api/export')return {...structuredClone(base),drafts:structuredClone(demoData.drafts),jobs:structuredClone(demoData.jobs)};
  if(path.startsWith('/api/log/'))return {text:'Fictional sample execution. Caption generated deterministically in this browser; no real collection or AI model ran.'};
  throw Error('This action requires the local Fieldwork application.');
@@ -82,3 +98,4 @@ async function request(path,body){
 
 if __name__ == '__main__':
     build()
+
