@@ -1,0 +1,1 @@
+{"name":"palate","private":true,"scripts":{"build":"node build.cjs","test":"node --test catalog.test.cjs"},"dependencies":{"sharp":"0.34.5"}}
