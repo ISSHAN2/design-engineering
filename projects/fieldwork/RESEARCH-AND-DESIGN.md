@@ -23,3 +23,20 @@ Start with “what should I investigate next?” Give the analyst an evidence-ba
 
 ## Verification and limits
 Automated tests cover source validation, selected-post lineage, planned dates/channel, duplicate question aggregation, arbitrary business keyword scope, existing collection and deterministic generation. Public sample uses 36 explicitly fictional observations across three brands and channels; actual live research requires configured sources. Exact title grouping is lexical, not semantic analysis; no automatic search-volume or consumer sentiment inference. Paid tools were reviewed using public documentation and screenshots, not authenticated accounts. No user survey or observed UX study was performed.
+
+## Starting with a company
+
+The previous workspace required people to supply a dataset before they could assess a competitor. The hosted version now accepts a domain or supported social URL. It reads up to three public HTML pages, including a pricing link where available. It checks one linked Bluesky or mastodon.social feed and keeps the page sources alongside the public post sample. There is no model call. Counts of shared words describe vocabulary, not audience intent.
+
+### Product decisions from published examples
+
+- [Metricool](https://help.metricool.com/how-to-add-competitors-in-metricool-sgjjg) starts competitor tracking with account identification. Try research before creating an organization. Company pages supply possible accounts, so manual handle entry is optional.
+- [Rival IQ](https://help.rivaliq.com/en/articles/2043703-analyzing-your-performance-using-social-posts) surfaces engaging posts and hashtags. Give replies, reposts and likes independent sort controls. Link every result back to its post.
+- [Socialinsider](https://www.socialinsider.io/blog/competitive-intelligence-report/) compares content pillars. Our narrower implementation shows repeated words and their underlying posts. A repeated word alone does not establish a theme.
+- [Brand24](https://help.brand24.com/en/articles/9159632-sources-filter) separates mention sources. Keep company claims and observed post activity in separate sections.
+- [vidIQ](https://vidiq.com/features/outliers/) compares videos against a channel baseline. Compare the top post with the median of the other measured posts, requiring at least three peers. The sample can mix post ages.
+- [BuzzSumo](https://help.buzzsumo.com/en/articles/1633304-what-is-an-evergreen-score) and [Fanpage Karma](https://www.fanpagekarma.com/insights/your-guide-to-instagram-competitor-analysis/) illustrate questions about long-term relevance and posting time. A single snapshot cannot establish either. Defer those recommendations.
+
+### Scope and checks
+
+The hosted /api/research function requires the Node dependencies in package.json. A static copy of demo or the Python studio alone cannot provide this endpoint. Public lookups send the submitted URL to the deployment. Do not paste confidential links. Recent reports are stored on this browser per workspace. Client-side reports and manually imported benchmark data remain separate. To test, enter buffer.com, inspect the source pages, check any public feed found, select a shared term and open a source-linked draft. External sites and counts change over time.

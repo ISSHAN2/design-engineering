@@ -30,12 +30,12 @@ function parse([u,body]){
  if(v.protocol!=='https:'||v.username||v.password||v.port)return;
  v.hash='';v.search='';
  const label=clean($(el).text()||$(el).attr('aria-label'));
- if(social.test(v.hostname)&&v.pathname!=='/'&&!/share|intent|login|signup/i.test(v.pathname))profiles.push(v.href);
- if(/^(get started|start|book|try|join|request|sign up|buy|contact|talk to|download|shop|schedule|see plans)/i.test(label)&&label.length<65)actions.add(label);
+ if(social.test(v.hostname)&&v.pathname!=='/'&&!/(share|intent|login|signup|\/watch$|\/status\/|\/video\/|\/post\/|\/reel\/|\/shorts\/|\/embed\/)/i.test(v.pathname))profiles.push(v.href);
+ if(/^(get started|start|book|try|join|request|sign up|buy|contact|talk to|download|shop|schedule|see plans)\b/i.test(label)&&label.length<65)actions.add(label);
  if(v.origin===u.origin&&v.pathname!==u.pathname&&/\/(pricing|features|products?|solutions|about|customers|services)(\/|$|-)/i.test(v.pathname)&&!seen.has(v.href)){links.push(v.href);seen.add(v.href)}
  });
  const headings=$('h1,h2').toArray().map(el=>clean($(el).text())).filter(Boolean);
- return {url:u.href,title:clean($('title').first().text()),name:clean($('meta[property="og:site_name"]').attr('content'))||u.hostname.replace(/^www\./,''),headline:clean($('h1').first().text())||headings[0],description:clean($('meta[name="description"]').attr('content')||$('meta[property="og:description"]').attr('content')||$('main p').first().text()),headings:[...new Set(headings)].slice(0,7),actions:[...actions].slice(0,5),profiles:[...new Set(profiles)].slice(0,12),links}
+ return {url:u.href,title:clean($('title').first().text()),name:clean($('meta[property="og:site_name"]').attr('content')).split(/: | \| /)[0]||u.hostname.replace(/^www\./,''),headline:clean($('h1').first().text())||headings[0],description:clean($('meta[name="description"]').attr('content')||$('meta[property="og:description"]').attr('content')||$('main p').first().text()),headings:[...new Set(headings)].slice(0,7),actions:[...actions].slice(0,5),profiles:[...new Set(profiles)].slice(0,12),links}
 }
 async function company(input){
  const signal=AbortSignal.timeout(10500);

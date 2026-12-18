@@ -122,7 +122,7 @@ function configureDemoView(){const page=$('#page');const bar=document.createElem
  else{$('#workspace-brand').textContent=S.profile.brand;$('.avatar').textContent=S.profile.brand[0]}
  $('.nav[data-view="daily"]').hidden=!!org;
  $('.nav[data-view="settings"]').hidden=!!org;
- $('.sidebar-bottom .local-badge').textContent=org?'Saved in this browser':'Browser-local sample';
+ $('.sidebar-bottom .local-badge').textContent=org||sub==='lookup'?'Saved in this browser':'Browser-local sample';
  $('.org-switch').textContent=org?org.name+' ⌄':'Organizations ⌄';
  $('.org-switch').title='Manage organizations';
  if(org){

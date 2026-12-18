@@ -58,8 +58,8 @@ def build():
             name = key.replace('|', '--') or 'default'
             (DEMO / f'state-{name}.json').write_text(json.dumps(row, ensure_ascii=False, separators=(',',':')), encoding='utf-8')
     html = (ROOT / 'studio-web/index.html').read_text()
-    html = html.replace('Fieldwork — Local Marketing Studio', 'Fieldwork — Interactive sample')
-    html = html.replace('>LOCAL<','>DEMO<').replace('>LIVE<','>SAMPLE<').replace('Local workspace','Sample workspace').replace('Runs on your laptop','Browser-local sample')
+    html = html.replace('Fieldwork — Local Marketing Studio', 'Fieldwork — Company research')
+    html = html.replace('>LOCAL<','>WEB<').replace('>LIVE<','>SAMPLE<').replace('Local workspace','Sample workspace').replace('Runs on your laptop','Browser-local sample')
     (DEMO / 'index.html').write_text(html, encoding='utf-8')
     app = (ROOT / 'studio-web/app.js').read_text()
     start = app.index('async function request(path,body)')

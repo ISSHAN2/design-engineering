@@ -21,6 +21,7 @@ function renderReport(){
  if(r.pages){
  const lead=r.pages[0],ctas=[...new Set(r.pages.flatMap(p=>p.actions))];
  return head+`<section class="readout"><div><small>${r.pages.length} public page${r.pages.length===1?'':'s'}</small><h1>${esc(r.name)}</h1><p>${esc(lead.headline||lead.title)}</p></div><aside><h3>Calls to action</h3>${ctas.slice(0,4).map(x=>`<p>${esc(x)}</p>`).join('')||'None found in page links'}</aside></section>
+ <div id="connected-feed" aria-live="polite">${feedPreview(r)}</div>
  <section class="research-list"><h2>Company pages</h2>${r.pages.map((p,i)=>`<article><h3>${articleLink(p.url,p.title||p.headline||p.url)}</h3><p>${esc(p.description||p.headline)}</p><details><summary>Headings and actions</summary>${[...p.headings,...p.actions].map(x=>'<p>'+esc(x)+'</p>').join('')}</details><button data-write="page-${i}">Write from this page ↗</button></article>`).join('')}</section>
  ${r.profiles.length?`<section class="recent"><h2>Social links found</h2>${r.profiles.map(url=>`<div class="profile-line">${articleLink(url,new URL(url).hostname+new URL(url).pathname)}${/^(bsky\.app\/profile\/|mastodon\.social\/@)/.test(url.slice(8))?`<button data-run="${esc(url)}">Analyze feed</button>`:''}</div>`).join('')}</section>`:''}`
  }
@@ -35,9 +36,18 @@ function renderReport(){
  <section class="research-list"><header><h2>Source posts</h2>${measured?['replies','reposts','likes'].map(s=>`<button aria-pressed="${sortSignal===s}" data-rank="${s}">${s}</button>`).join(''):''}</header>
  ${sorted.map(p=>`<article><small>${articleLink(p.url,p.published_at?date(p.published_at):'Original post')}</small><p>${esc(p.text)}</p>${measured?`<span>${num(p.replies)} replies · ${num(p.reposts)} reposts · ${num(p.likes)} likes</span>`:''}<button data-write="social-${p.i}">Write from post ↗</button></article>`).join('')}</section>`
 }
+function feedPreview(r){
+ if(!r.feed?.length)return '';
+ const top=r.feed[0],count=r.feed.length;
+ const words=new Set(r.pages.flatMap(p=>[p.headline,p.description,...p.headings]).join(' ').toLowerCase().match(/[a-z]{5,}/g)||[]);
+ const shared=[...words].filter(w=>!['their','there','these','about','today','where','which','every','other','first','would','could','should','after','before','because','really','through','without','start','started','using','https'].includes(w)&&!r.name.toLowerCase().includes(w)).map(w=>[w,r.feed.filter(p=>p.text.toLowerCase().split(/[^a-z]/).includes(w)).length]).filter(x=>x[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,4);
+ return `<section class="research-list"><header><h2>From ${esc(top.platform)}</h2><button data-run="${esc(r.feedUrl)}">All ${count} posts ↗</button></header>
+ ${shared.length?`<p>Also mentioned on the website</p>${shared.map(([w,n])=>`<button data-overlap="${esc(w)}">${esc(w)} · ${n} posts</button>`).join('')}`:''}
+ <article><small>Most replies in this sample · ${articleLink(top.url,date(top.published_at))}</small><p>${esc(top.title)}</p><span>${num(top.replies)} replies · ${num(top.reposts)} reposts · ${num(top.likes)} likes</span><button data-write="feed-0">Write from post ↗</button></article></section>`
+}
 function researchSource(id){
- if(!report||! /^(page|social)-\d+$/.test(id))return;
- const i=Number(id.split('-')[1]),p=report.pages?.[i]||report.posts?.[i];
+ if(!report||! /^(page|social|feed)-\d+$/.test(id))return;
+ const i=Number(id.split('-')[1]),p=id.startsWith('feed-')?report.feed?.[i]:report.pages?.[i]||report.posts?.[i];
  if(!p)return;
  return {...p,brand:p.brand||report.name,id:'link:'+p.url,platform:p.platform||'Other',title:p.title||p.headline}
 }
@@ -51,7 +61,20 @@ async function lookup(input){
  if(stamp!==runId||!form.isConnected)return;
  report={...data,input};focusWord='';sortSignal='replies';
  try{localStorage.setItem(historyKey(),JSON.stringify([report,...reports().filter(r=>r.input!==input)].slice(0,8)))}catch{toast('Storage full. Results available for this session only.',true)}
- draw();window.scrollTo(0,0)
+ draw();window.scrollTo(0,0);
+ const feedUrl=data.profiles?.find(url=>/^https:\/\/(bsky\.app\/profile\/|mastodon\.social\/@)/.test(url));
+ if(feedUrl){
+ const panel=$('#connected-feed');panel.textContent='Checking the linked public feed…';
+ const target=report;
+ try{
+ const response=await fetch('/api/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:feedUrl}),signal:AbortSignal.timeout(12000)});
+ const feed=await response.json();
+ if(!feed.posts?.length||stamp!==runId||report!==target)return;
+ target.feed=feed.posts.sort((a,b)=>b.replies-a.replies);target.feedUrl=feedUrl;
+ panel.innerHTML=feedPreview(target);
+ localStorage.setItem(historyKey(),JSON.stringify([target,...reports().filter(r=>r.input!==input)].slice(0,8)))
+ }catch{}finally{if(!target.feed)panel.textContent='The linked feed was unavailable.'}
+ }
  }catch(err){msg.textContent=err.message?.includes('public')||err.message?.includes('Try Bluesky')?err.message:'This source did not respond. Try another public link.'}
  finally{form.classList.remove('working')}
 }
@@ -59,7 +82,8 @@ document.addEventListener('submit',e=>{if(e.target.id==='lookup'){e.preventDefau
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.run)return lookup(d.run);
- if('back' in d){report=null;runId++}
+ if(d.overlap){focusWord=d.overlap;report={posts:report.feed,input:report.feedUrl,at:report.at};sortSignal='replies'}
+ else if('back' in d){report=null;runId++}
  else if('recall' in d){report=reports()[+d.recall];focusWord=''}
  else if(d.word)focusWord=d.word===focusWord?'':d.word;
  else if(d.rank)sortSignal=d.rank;
