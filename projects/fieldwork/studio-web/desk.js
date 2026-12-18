@@ -1,0 +1,68 @@
+let runId=0,report=null,sortSignal='replies',focusWord='';
+function historyKey(){return 'fieldwork-links-'+(org?.id||'personal')}
+function reports(){try{return JSON.parse(localStorage.getItem(historyKey())||'[]')}catch{return []}}
+function desk(){
+ const recent=reports();
+ return `<div class="desk ${report?'reading':''}">
+ <section class="search-desk">
+ <div class="intro"><h1>Research a company</h1><p>Start with a website, social profile or individual post.</p></div>
+ <form id="lookup"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="text" maxlength="500" inputmode="url" aria-label="Website or social link" autocomplete="off" required placeholder="Company website or social link" value="${esc(report?.input||'')}"><button type="submit">Research ↗</button></form>
+ <div id="lookup-msg" role="status"></div>
+ ${report?'':`<div class="examples">Try <button data-run="https://buffer.com">buffer.com</button><button data-run="https://bsky.app/profile/bsky.app">Bluesky profile</button></div>`}
+ <details class="support"><summary>Supported links</summary>Public websites · Bluesky and mastodon.social profiles or posts · YouTube and Vimeo video titles · TikTok video captions · X posts when available. Instagram and LinkedIn links found on websites open externally. Public sources may limit access.</details>
+ </section>
+ ${report?renderReport():`<section class="recent"><h2>${recent.length?'Recent research':'Where to start'}</h2>${recent.length?recent.map((r,i)=>`<button data-recall="${i}"><strong>${esc(r.name||r.posts[0].brand)}</strong><span>${r.pages?r.pages.length+' pages':r.posts.length+' posts'} · ${date(r.at)}</span>↗</button>`).join(''):`<button data-run="https://buffer.com"><strong>Explore a company website</strong><span>Read its offer, pricing and calls to action</span>↗</button><button data-run="https://bsky.app/profile/bsky.app"><strong>Analyze a public feed</strong><span>Find recurring topics and posts that drew replies</span>↗</button>`}</section>`}
+ </div>`
+}
+function articleLink(url,label){return `<a href="${esc(url)}" target="_blank" rel="noreferrer">${esc(label)} ↗</a>`}
+function renderReport(){
+ const r=report;
+ const head=`<header class="result-top"><button data-back>← Research</button><span>Retrieved ${date(r.at)}</span><button data-run="${esc(r.input)}">Refresh</button></header>`;
+ if(r.pages){
+ const lead=r.pages[0],ctas=[...new Set(r.pages.flatMap(p=>p.actions))];
+ return head+`<section class="readout"><div><small>${r.pages.length} public page${r.pages.length===1?'':'s'}</small><h1>${esc(r.name)}</h1><p>${esc(lead.headline||lead.title)}</p></div><aside><h3>Calls to action</h3>${ctas.slice(0,4).map(x=>`<p>${esc(x)}</p>`).join('')||'None found in page links'}</aside></section>
+ <section class="research-list"><h2>Company pages</h2>${r.pages.map((p,i)=>`<article><h3>${articleLink(p.url,p.title||p.headline||p.url)}</h3><p>${esc(p.description||p.headline)}</p><details><summary>Headings and actions</summary>${[...p.headings,...p.actions].map(x=>'<p>'+esc(x)+'</p>').join('')}</details><button data-write="page-${i}">Write from this page ↗</button></article>`).join('')}</section>
+ ${r.profiles.length?`<section class="recent"><h2>Social links found</h2>${r.profiles.map(url=>`<div class="profile-line">${articleLink(url,new URL(url).hostname+new URL(url).pathname)}${/^(bsky\.app\/profile\/|mastodon\.social\/@)/.test(url.slice(8))?`<button data-run="${esc(url)}">Analyze feed</button>`:''}</div>`).join('')}</section>`:''}`
+ }
+ const posts=r.posts,measured=posts.some(p=>Number.isFinite(p.replies)),terms=new Map();
+ for(const p of posts)for(const word of new Set(p.text.toLowerCase().replace(/https?:\/\/\S+/g,'').match(/[\p{L}]{4,}/gu)||[])){
+ if(!/^(this|that|have|with|from|just|what|your|they|there|more|will|about|when|their|into|here|some|been|than|https|which|also|were|would|could|should|them|then|like|over|only|very|these|today|because|people|make|most|much|want|where|does|each|other|through|after|before|such|really|even|still|link)$/.test(word))terms.set(word,(terms.get(word)||0)+1)
+ }
+ const words=[...terms].filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,7);
+ const sorted=posts.map((p,i)=>({...p,i})).filter(p=>!focusWord||(p.text.toLowerCase().match(/[\p{L}]{4,}/gu)||[]).includes(focusWord)).sort((a,b)=>(b[sortSignal]??-1)-(a[sortSignal]??-1));
+ const best=sorted[0],vals=sorted.slice(1).map(p=>p[sortSignal]).filter(Number.isFinite).sort((a,b)=>a-b),n=vals.length,mid=n>=3?(vals[Math.floor(n/2)]+vals[Math.floor((n-1)/2)])/2:null;
+ return head+`<section class="readout"><div><small>${esc(posts[0].platform)} · ${posts.length} public ${posts.length===1?'item':'posts'}</small><h1>${esc(posts[0].brand)}</h1>${measured?`<p>${mid!==null?'The leading post received '+num(best[sortSignal])+' '+sortSignal+'. The median for the other '+n+' was '+num(mid)+'.':'Showing reported counts from this sample.'}</p>`:'<p>Public text only. No engagement data was returned.</p>'}</div><aside><h3>${words.length?'Repeated terms':'Source scope'}</h3>${words.map(([w,c])=>`<button aria-pressed="${focusWord===w}" data-word="${esc(w)}">${esc(w)} · ${c}</button>`).join('')||'<p>Too few repeated terms to identify a pattern.</p>'}</aside></section>
+ <section class="research-list"><header><h2>Source posts</h2>${measured?['replies','reposts','likes'].map(s=>`<button aria-pressed="${sortSignal===s}" data-rank="${s}">${s}</button>`).join(''):''}</header>
+ ${sorted.map(p=>`<article><small>${articleLink(p.url,p.published_at?date(p.published_at):'Original post')}</small><p>${esc(p.text)}</p>${measured?`<span>${num(p.replies)} replies · ${num(p.reposts)} reposts · ${num(p.likes)} likes</span>`:''}<button data-write="social-${p.i}">Write from post ↗</button></article>`).join('')}</section>`
+}
+function researchSource(id){
+ if(!report||! /^(page|social)-\d+$/.test(id))return;
+ const i=Number(id.split('-')[1]),p=report.pages?.[i]||report.posts?.[i];
+ if(!p)return;
+ return {...p,brand:p.brand||report.name,id:'link:'+p.url,platform:p.platform||'Other',title:p.title||p.headline}
+}
+async function lookup(input){
+ const stamp=++runId,form=$('#lookup'),msg=$('#lookup-msg');
+ if(!form)return;
+ form.querySelector('input').value=input;form.classList.add('working');msg.textContent='Reading public sources…';
+ try{
+ const res=await fetch('/api/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:input}),signal:AbortSignal.timeout(18000)});
+ const data=await res.json();if(!res.ok)throw Error(data.error);
+ if(stamp!==runId||!form.isConnected)return;
+ report={...data,input};focusWord='';sortSignal='replies';
+ try{localStorage.setItem(historyKey(),JSON.stringify([report,...reports().filter(r=>r.input!==input)].slice(0,8)))}catch{toast('Storage full. Results available for this session only.',true)}
+ draw();window.scrollTo(0,0)
+ }catch(err){msg.textContent=err.message?.includes('public')||err.message?.includes('Try Bluesky')?err.message:'This source did not respond. Try another public link.'}
+ finally{form.classList.remove('working')}
+}
+document.addEventListener('submit',e=>{if(e.target.id==='lookup'){e.preventDefault();e.stopImmediatePropagation();lookup(e.target.querySelector('input').value.trim())}},true);
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.run)return lookup(d.run);
+ if('back' in d){report=null;runId++}
+ else if('recall' in d){report=reports()[+d.recall];focusWord=''}
+ else if(d.word)focusWord=d.word===focusWord?'':d.word;
+ else if(d.rank)sortSignal=d.rank;
+ else return;
+ draw()
+});

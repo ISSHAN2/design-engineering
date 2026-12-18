@@ -93,7 +93,7 @@ async function request(path,body){
  throw Error('This action requires the local Fieldwork application.');
 }
 """ + app[end:]
-    app = app.replace('window.FIELDWORK_DEMO=true;', 'window.FIELDWORK_DEMO=true;\n'+(ROOT / 'studio-web/organizations.js').read_text())
+    app = app.replace('window.FIELDWORK_DEMO=true;', 'window.FIELDWORK_DEMO=true;\n'+(ROOT / 'studio-web/organizations.js').read_text()+'\n'+(ROOT / 'studio-web/desk.js').read_text())
     (DEMO / 'app.js').write_text(app, encoding='utf-8')
     shutil.copyfile(ROOT / 'studio-web/style.css',DEMO / 'style.css')
 
