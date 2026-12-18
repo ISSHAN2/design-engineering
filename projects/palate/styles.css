@@ -36,3 +36,4 @@ body>.sprig.right{right:2px;bottom:16vh}
 #pickAgain{color:var(--accent);background:var(--accent-soft);border-radius:30px;padding:0 14px;min-height:44px}
 .detail-nav{align-items:center;gap:3px}
 @media(max-width:760px){body>.sprig{width:32px;left:-14px;top:17vh}body>.sprig.right{right:-14px;bottom:22vh}.wrap{width:100%;padding-inline:21px}.hero-copy h1{font-size:clamp(38px,12vw,58px)}#pickAgain{padding:0 10px}}
+.wrap .hero-copy{overflow:clip}.top{background:#ffffffed}.is-tasted{border-color:#efbcaf}.diet.V,.diet.N,.diet.E{color:#9e3924}
