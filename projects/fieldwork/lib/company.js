@@ -24,6 +24,8 @@ const clean=s=>(s||'').replace(/\s+/g,' ').trim().slice(0,250);
 function parse([u,body]){
  const $=cheerio.loadBuffer(body);
  $('script,style,template,noscript,svg').remove();
+ $('br').replaceWith(' ');
+ $('h1 span,h2 span,h1 strong,h2 strong,h1 b,h2 b').each((_,el)=>{$(el).before(' ').after(' ')});
  const links=[],profiles=[],actions=new Set(),seen=new Set();
  $('a[href]').each((_,el)=>{
  let v;try{v=new URL($(el).attr('href'),u)}catch{return}

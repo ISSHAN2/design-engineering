@@ -21,6 +21,7 @@ function persistOrgs(){
 }
 function manage(){
  orgs=JSON.parse(localStorage.getItem(orgKey)||'[]');
+ if(org)org=orgs.find(o=>o.id===org.id)||org;
  openModal(modalHead('Organizations','Saved in this browser on this device.')+
  '<div class="org-list"><button class="button" data-switch="">ExampleInvoice · Sample</button>'+
  orgs.map(o=>`<div class="org-row"><button class="button" data-switch="${o.id}" ${o.archived?'disabled':''}>${esc(o.name)}${o.id===org?.id?' ✓':''}</button><button class="button" data-edit-org="${o.id}">Edit</button><button class="button" data-archive-org="${o.id}">${o.archived?'Restore':'Archive'}</button></div>`).join('')+
@@ -144,7 +145,13 @@ document.addEventListener('click',e=>{
  const existing=S.drafts.find(x=>x.status!=='archived'&&x.research_basis?.post_id===p.id);
  if(existing){openDraft(existing.id);return}
  openModal(modalHead('Write a draft',esc(org?.name||p.brand))+`<form class="org-list" id="quick-write"><a target="_blank" rel="noreferrer" href="${esc(p.url)}">${esc(p.title)} ↗</a><small>${esc(p.brand)} · ${p.views==null?esc(p.platform):num(p.views)+' views'}</small><label>Caption<textarea rows="6" required placeholder="Write your take on this post"></textarea></label><div class="planning-fields"><label>Channel<select>${channelOptions(channels.find(c=>c.toLowerCase()===p.platform.toLowerCase())||'Other')}</select></label><label>Planned date<input type="date"></label></div><button type="submit" class="button primary">Save for review</button></form>`);
- const f=$('#quick-write');f.querySelector('textarea').focus();
+ const f=$('#quick-write');
+ if(org&&p.id.startsWith('link:')){
+ const entry=sourceCards(org).find(x=>x.id===p.id)||p;
+ f.querySelector('textarea').value=preparedDraft(org,entry,'',org.channel).caption;
+ if(!channels.includes(entry.platform))f.querySelector('select').value=org.channel||'LinkedIn';
+ }
+ f.querySelector('textarea').focus();
  f.onsubmit=async ev=>{ev.preventDefault();ev.stopPropagation();const caption=f.querySelector('textarea').value.trim();if(!caption)return;
  const draft={id:crypto.randomUUID(),brand:org?.name||p.brand,created_at:new Date().toISOString(),caption,status:'draft_needs_review',mode:'caption',media:[],channel:f.querySelector('select').value,planned_date:f.querySelector('input').value,research_basis:{post_id:p.id,sources:[p.url],rationale:'Written from '+p.brand+' · '+p.platform},generation:'Manually written',flags:[],daily:false};
  demoData.drafts.unshift(draft);saveDemo();$('#modal').close();await load();openDraft(draft.id)};
