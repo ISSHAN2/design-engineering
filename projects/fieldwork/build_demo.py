@@ -59,7 +59,7 @@ def build():
             (DEMO / f'state-{name}.json').write_text(json.dumps(row, ensure_ascii=False, separators=(',',':')), encoding='utf-8')
     html = (ROOT / 'studio-web/index.html').read_text()
     html = html.replace('Fieldwork — Local Marketing Studio', 'Fieldwork — Company research')
-    html = html.replace('>LOCAL<','>WEB<').replace('>LIVE<','>SAMPLE<').replace('Local workspace','Sample workspace').replace('Runs on your laptop','Browser-local sample')
+    html = html.replace('%23105942','%232756dc').replace('%2395e4be','%2398d7ff').replace('<body>','<body class="browser-app">').replace('>LOCAL<','>WEB<').replace('>LIVE<','>SAMPLE<').replace('Local workspace','Sample workspace').replace('Runs on your laptop','Browser-local sample')
     (DEMO / 'index.html').write_text(html, encoding='utf-8')
     app = (ROOT / 'studio-web/app.js').read_text()
     start = app.index('async function request(path,body)')
@@ -75,7 +75,7 @@ async function request(path,body){
   if(!demoData||!Array.isArray(demoData.drafts)||!Array.isArray(demoData.jobs)){demoData={drafts:structuredClone(base.drafts),jobs:structuredClone(base.jobs)};saveDemo();}
  }
  if(path.startsWith('/api/state?')){
-  if(org?.research&&org.auto&&!demoData.drafts.some(d=>d.slot===localDay())&&prepareDay(org,demoData))saveDemo();
+  if(org?.research&&org.auto&&workday(org,new Date())&&!demoData.drafts.some(d=>d.slot===localDay())&&prepareDay(org,demoData))saveDemo();
   const q=new URLSearchParams(path.split('?')[1]);const key=[q.get('days')||'90',q.get('brand')||'',q.get('platform')||''].join('|');
   return {...structuredClone(org?base:await sampleState(key)),drafts:structuredClone(demoData.drafts),jobs:structuredClone(demoData.jobs)};
  }
@@ -88,15 +88,15 @@ async function request(path,body){
   demoData.drafts.unshift({id,brand:base.profile.brand,created_at:created,caption,status:'draft_needs_review',mode:'caption',media:[],channel:body.request.channel||'Unassigned',planned_date:body.request.planned_date||'',research_basis:{rationale:org?(selected?'Based on your saved competitor post.':'Based on your organization brief.'):selected?'Fictional editorial topic linked to the selected sample observation.':'Original editorial topic and fictional business brief.',post_id:selected?.id||null,sources:selected?[selected.url]:[]},generation:org?'Prepared locally for review':'Browser-local sample',flags:org?[]:['Fictional example. Review before using any copy.'],daily:false});
   demoData.jobs.unshift({id:crypto.randomUUID(),kind:'draft',status:'succeeded',stage:'Sample caption prepared',created_at:created,updated_at:created});saveDemo();return {id};
  }
- if(path==='/api/drafts'&&body){const d=demoData.drafts.find(x=>x.id===body.id);if(!d)throw Error('Draft not found');if(!['draft_needs_review','approved','archived'].includes(body.status))throw Error('Unsupported draft state');d.caption=String(body.caption||'').slice(0,10000);d.status=body.status;d.channel=body.channel||d.channel||'Unassigned';d.planned_date=body.planned_date??d.planned_date??'';saveDemo();return {ok:true};}
+ if(path==='/api/drafts'&&body){const d=demoData.drafts.find(x=>x.id===body.id);if(!d||d.sending||d.receipt)throw Error('This draft is no longer editable.');if(!['draft_needs_review','approved','archived'].includes(body.status))throw Error('Unsupported draft state');d.caption=String(body.caption||'').slice(0,10000);d.status=body.status;d.channel=body.channel||d.channel||'Unassigned';d.planned_date=body.planned_date??d.planned_date??'';saveDemo();return {ok:true};}
  if(path==='/api/export')return {...structuredClone(base),drafts:structuredClone(demoData.drafts),jobs:structuredClone(demoData.jobs)};
  if(path.startsWith('/api/log/'))return {text:'Fictional sample execution. Caption generated deterministically in this browser; no real collection or AI model ran.'};
  throw Error('This action requires the local Fieldwork application.');
 }
 """ + app[end:]
-    app = app.replace('window.FIELDWORK_DEMO=true;', 'window.FIELDWORK_DEMO=true;\n'+(ROOT / 'studio-web/organizations.js').read_text()+'\n'+(ROOT / 'studio-web/desk.js').read_text()+'\n'+(ROOT / 'studio-web/flow.js').read_text())
+    app = app.replace('window.FIELDWORK_DEMO=true;', 'window.FIELDWORK_DEMO=true;\n'+(ROOT / 'studio-web/organizations.js').read_text()+'\n'+(ROOT / 'studio-web/desk.js').read_text()+'\n'+(ROOT / 'studio-web/flow.js').read_text()+'\n'+(ROOT / 'studio-web/publish.js').read_text()+'\n'+(ROOT / 'studio-web/dashboard.js').read_text())
     (DEMO / 'app.js').write_text(app, encoding='utf-8')
-    shutil.copyfile(ROOT / 'studio-web/style.css',DEMO / 'style.css')
+    (DEMO / 'style.css').write_text('\n'.join((ROOT / 'studio-web' / name).read_text() for name in ('style.css','product.css')), encoding='utf-8')
 
 if __name__ == '__main__':
     build()

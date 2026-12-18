@@ -63,7 +63,7 @@ module.exports=async(req,res)=>{
  if(!social.test(u.hostname)){
  u.protocol='https:';
  res.setHeader('Cache-Control','no-store');
- return res.json(await company(u.href));
+ return res.json(await require('../lib/signals').investigate(u,company));
  }
  }catch{return res.status(422).json({error:'No public page could be read. Check the domain or try a public product page. Sign-in walls and JavaScript-only sites can block extraction.'})}
  }

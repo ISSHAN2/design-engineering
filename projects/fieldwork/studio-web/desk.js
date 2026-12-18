@@ -8,8 +8,8 @@ function desk(){
  <div class="intro"><h1>Research a company</h1><p>Start with a website, social profile or individual post.</p></div>
  <form id="lookup"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="text" maxlength="500" inputmode="url" aria-label="Website or social link" autocomplete="off" required placeholder="Company website or social link" value="${esc(report?.input||'')}"><button type="submit">Research ↗</button></form>
  <div id="lookup-msg" role="status"></div>
- ${report?'':`<div class="examples">Try <button data-run="https://buffer.com">buffer.com</button><button data-run="https://bsky.app/profile/bsky.app">Bluesky profile</button></div>`}
- <details class="support"><summary>Supported links</summary>Public websites · Bluesky and mastodon.social profiles or posts · YouTube and Vimeo video titles · TikTok video captions · X posts when available. Instagram and LinkedIn links found on websites open externally. Public sources may limit access.</details>
+ ${report?'':`<div class="examples">Try <button data-run="https://medium.com">medium.com</button><button data-run="https://buffer.com">buffer.com</button><button data-run="https://bsky.app/profile/bsky.app">Bluesky profile</button></div>`}
+ <details class="support"><summary>Supported links</summary>Public websites · Medium feeds · domain links shared on Hacker News · Bluesky and mastodon.social profiles or posts · YouTube and Vimeo video titles · TikTok video captions · X posts when available. Instagram and LinkedIn links found on websites open externally. Public sources may limit access.</details>
  </section>
  ${report?renderReport():`<section class="recent"><h2>${recent.length?'Recent research':'Where to start'}</h2>${recent.length?recent.map((r,i)=>`<button data-recall="${i}"><strong>${esc(r.name||r.posts[0].brand)}</strong><span>${r.pages?r.pages.length+' pages':r.posts.length+' posts'} · ${date(r.at)}</span>↗</button>`).join(''):`<button data-run="https://buffer.com"><strong>Explore a company website</strong><span>Read its offer, pricing and calls to action</span>↗</button><button data-run="https://bsky.app/profile/bsky.app"><strong>Analyze a public feed</strong><span>Find recurring topics and posts that drew replies</span>↗</button>`}</section>`}
  </div>`
@@ -19,7 +19,7 @@ function renderReport(){
  const r=report;
  const head=`<div class="handoff"><strong>Saved to ${esc(org?.name)}</strong><button data-flow="overview">View dashboard ↗</button><button data-flow="studio">Review drafts ↗</button></div><header class="result-top"><button data-back>← Research</button><span>Retrieved ${date(r.at)}</span><button data-run="${esc(r.input)}">Refresh</button></header>`;
  if(r.pages){
- const lead=r.pages[0],ctas=[...new Set(r.pages.flatMap(p=>p.actions))];
+ const lead=r.pages[0]||{title:"See the dashboard for public activity."},ctas=[...new Set(r.pages.flatMap(p=>p.actions))];
  return head+`<section class="readout"><div><small>${r.pages.length} public page${r.pages.length===1?'':'s'}</small><h1>${esc(r.name)}</h1><p>${esc(lead.headline||lead.title)}</p></div><aside><h3>Calls to action</h3>${ctas.slice(0,4).map(x=>`<p>${esc(x)}</p>`).join('')||'None found in page links'}</aside></section>
  <div id="connected-feed" aria-live="polite">${feedPreview(r)}</div>
  <section class="research-list"><h2>Company pages</h2>${r.pages.map((p,i)=>`<article><h3>${articleLink(p.url,p.title||p.headline||p.url)}</h3><p>${esc(p.description||p.headline)}</p><details><summary>Headings and actions</summary>${[...p.headings,...p.actions].map(x=>'<p>'+esc(x)+'</p>').join('')}</details><button data-write="page-${i}">Write from this page ↗</button></article>`).join('')}</section>
@@ -61,19 +61,19 @@ async function lookup(input){
  if(stamp!==runId||!form.isConnected)return;
  report={...data,input};if(!recordResearch(report)){msg.textContent='Storage full. Free space to save this research.';return}focusWord='';sortSignal='replies';
  try{localStorage.setItem(historyKey(),JSON.stringify([report,...reports().filter(r=>r.input!==input)].slice(0,8)))}catch{toast('Storage full. Results available for this session only.',true)}
- await load();window.scrollTo(0,0);
+ sub="overview";dashboardReset();await load();window.scrollTo(0,0);
  const feedUrl=data.profiles?.find(url=>/^https:\/\/(bsky\.app\/profile\/|mastodon\.social\/@)/.test(url));
  if(feedUrl){
- const panel=$('#connected-feed');panel.textContent='Checking the linked public feed…';
+ const panel=$('#connected-feed');if(panel)panel.textContent='Checking the linked public feed…';
  const target=report;
  try{
  const response=await fetch('/api/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:feedUrl}),signal:AbortSignal.timeout(12000)});
  const feed=await response.json();
  if(!feed.posts?.length||stamp!==runId||report!==target)return;
  target.feed=feed.posts.sort((a,b)=>b.replies-a.replies);target.feedUrl=feedUrl;
- recordResearch(target);await load(false);if(panel.isConnected)panel.innerHTML=feedPreview(target);else if(view==='research'&&sub==='overview')draw();
+ recordResearch(target);await load(false);if(panel?.isConnected)panel.innerHTML=feedPreview(target);else if(view==='research'&&sub==='overview')draw();
  localStorage.setItem(historyKey(),JSON.stringify([target,...reports().filter(r=>r.input!==input)].slice(0,8)))
- }catch{}finally{if(!target.feed)panel.textContent='The linked feed was unavailable.'}
+ }catch{}finally{if(panel&&!target.feed)panel.textContent='The linked feed was unavailable.'}
  }
  }catch(err){msg.textContent=err.message?.includes('public')||err.message?.includes('Try Bluesky')?err.message:'This source did not respond. Try another public link.'}
  finally{form.classList.remove('working')}
@@ -84,7 +84,7 @@ document.addEventListener('click',e=>{
  if(d.run)return lookup(d.run);
  if(d.overlap){focusWord=d.overlap;report={posts:report.feed,input:report.feedUrl,at:report.at};sortSignal='replies'}
  else if('back' in d){report=null;runId++}
- else if('recall' in d){report=reports()[+d.recall];focusWord='';if(report&&recordResearch(report)){load();return}}
+ else if('recall' in d){report=reports()[+d.recall];focusWord='';if(report&&recordResearch(report)){sub="overview";dashboardReset();load();return}}
  else if(d.word)focusWord=d.word===focusWord?'':d.word;
  else if(d.rank)sortSignal=d.rank;
  else return;

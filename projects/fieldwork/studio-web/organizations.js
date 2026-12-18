@@ -9,7 +9,7 @@ function switchOrg(id){
  org=orgs.find(x=>x.id===id&&!x.archived);
  draftKey=org?'fw-drafts-'+org.id:'fieldwork-demo-v3';
  weekFocus=-1;demoData=null;sourceSelection=null;composeOpen=false;showArchived=false;
- view='research';sub=org?.research?'overview':'lookup';report=org?.research||null;runId++;days=90;brand=platform=draftQuery=postQuery='';
+ view='research';sub='overview';provider=null;dashboardReset();report=org?.research||null;runId++;days=90;brand=platform=draftQuery=postQuery='';
  draftFilter='all';calendarOffset=0;S=null;
  $('#modal').close();$('#page').replaceChildren();
  for(const key of Object.keys(formMemory))delete formMemory[key];
@@ -141,12 +141,12 @@ document.addEventListener('click',e=>{
  if('period' in d){weekFocus=weekFocus===+d.period?-1:+d.period;draw()}
  if('network' in d){platform=platform===d.network?'':d.network;weekFocus=-1;load()}
  if(d.write){
- const p=researchSource(d.write)||(org&&sourceCards(org).find(x=>x.id===d.write))||S.analytics.posts.find(x=>x.id===d.write);if(!p)return;
+ const p=researchSource(d.write)||(org&&sourceCards(org).find(x=>x.id===d.write))||org?.posts.find(x=>x.id===d.write)||S.analytics.posts.find(x=>x.id===d.write);if(!p)return;
  const existing=S.drafts.find(x=>x.status!=='archived'&&x.research_basis?.post_id===p.id);
  if(existing){openDraft(existing.id);return}
  openModal(modalHead('Write a draft',esc(org?.name||p.brand))+`<form class="org-list" id="quick-write"><a target="_blank" rel="noreferrer" href="${esc(p.url)}">${esc(p.title)} ↗</a><small>${esc(p.brand)} · ${p.views==null?esc(p.platform):num(p.views)+' views'}</small><label>Caption<textarea rows="6" required placeholder="Write your take on this post"></textarea></label><div class="planning-fields"><label>Channel<select>${channelOptions(channels.find(c=>c.toLowerCase()===p.platform.toLowerCase())||'Other')}</select></label><label>Planned date<input type="date"></label></div><button type="submit" class="button primary">Save for review</button></form>`);
  const f=$('#quick-write');
- if(org&&p.id.startsWith('link:')){
+ if(org&&String(p.id).startsWith('link:')){
  const entry=sourceCards(org).find(x=>x.id===p.id)||p;
  f.querySelector('textarea').value=preparedDraft(org,entry,'',org.channel).caption;
  if(!channels.includes(entry.platform))f.querySelector('select').value=org.channel||'LinkedIn';
