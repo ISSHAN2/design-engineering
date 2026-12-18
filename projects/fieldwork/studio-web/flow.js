@@ -13,7 +13,7 @@ function preparedDraft(o,p,day,channel){
  const about=/\/about(?:[-/]|$)/i.test(p.url);
  const body=text.replace(/([a-z])([A-Z][a-z])/g,'$1 $2').replace(/\s+([.,!?])/g,'$1').trim();
  const call=about?'Our story':o.cta?.replace(/\s*(?:->|→|↗)$/,'').trim();
- const lines=[body,o.message!==text?o.message:'',call?call+' → '+p.url:p.url].filter(Boolean);
+ const lines=[body,p.summary?'“'+p.summary+(p.summary.length>=270?'…':'')+'” — '+p.brand:'',o.message!==text?o.message:'',call?call+' → '+p.url:p.url].filter(Boolean);
  return {id:crypto.randomUUID(),brand:o.name,created_at:new Date().toISOString(),caption:[...new Set(lines)].join('\n\n'),status:'draft_needs_review',mode:'caption',media:[],channel,planned_date:day,research_basis:{post_id:p.id,sources:[p.url],rationale:'Prepared from '+p.brand+' · '+p.platform+'. Verify wording and attribution before posting.'},generation:'Source excerpt · editable',flags:[],daily:true,slot:day};
 }
 function prepareDay(o,data,day=localDay(),index=0){

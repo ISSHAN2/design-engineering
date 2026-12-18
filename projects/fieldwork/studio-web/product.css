@@ -154,3 +154,35 @@ body.browser-app{--rail:0px;--gut:15px}.browser-app .shell{padding-bottom:86px}
 .browser-app #modal{padding:15px}.browser-app .company-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){.browser-app *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.browser-app [hidden]{display:none!important}
+.browser-app #page .studio-summary{gap:14px;background:none;border:none;overflow:visible;margin:16px 0 22px}
+.browser-app .studio-summary button[aria-pressed=true]{border-color:#aec3ff;background:#f6f9ff}
+.browser-app .studio-summary button span{color:var(--muted);font-size:13px;font-weight:500}
+.browser-app .studio-summary button:hover{background:#f5f7fd}
+.browser-app .layout-switch{background:#f3f5fa;border-color:var(--line)}
+.browser-app .company-grid aside label.checkbox{display:flex;align-items:center;font-size:14px;gap:9px;color:var(--ink)}
+.browser-app input[type=checkbox],.browser-app input[type=radio]{min-height:0;width:17px;height:17px;accent-color:var(--green);box-shadow:none;margin:0}
+.browser-app .company-grid section,.browser-app .company-grid aside{align-self:start}
+.browser-app .company-grid :is([data-plan-next],[data-update-company]){margin:16px 0 8px}
+.browser-app .company-grid :is(.queue-line,.actions){margin-bottom:10px}
+.browser-app .company-grid aside label{margin-top:14px;gap:6px}
+.browser-app .company-grid aside label input,.browser-app .company-grid aside select{width:100%;margin:0}
+.browser-app .company-grid aside p{margin-top:16px;font-size:13px}
+.browser-app .company-grid .queue-line strong{font-size:15px}
+.browser-app .source-list article>div:nth-child(3){padding-right:7px}
+.browser-app .source-list article>.button{min-width:68px}
+.browser-app .source-list article>div:first-child small{color:#697182}
+.browser-app #source-table{scroll-margin-top:80px}
+.browser-app .net-icon[data-icon="Hacker News"]{background:#ffefe5;color:#cc4800}
+.browser-app .coverage-panel p{font-size:13px;max-width:68ch;margin:6px 0 14px}
+.browser-app .coverage-panel article{border-bottom:1px solid var(--line);margin-bottom:12px}
+.browser-app .coverage-panel .task-row{border:none;padding:9px 0 0}
+.browser-app .nav-icon svg{display:block}
+.browser-app .sidebar .nav-icon{flex:none}
+.browser-app .source-picker .task-row,.browser-app .task-row{min-width:0;overflow-wrap:anywhere}
+.browser-app .org-list input,.browser-app .org-list textarea{min-width:0;width:100%}
+.browser-app .desk .intro h1{color:var(--ink);letter-spacing:-.045em}
+.browser-app .desk :is(h2,h3){color:var(--ink)}
+.browser-app .post-preview+.actions{margin-top:16px}
+@media(max-width:780px){.browser-app .sidebar{height:calc(68px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}.browser-app .nav-icon svg{height:19px;width:19px}.browser-app #page .studio-summary{gap:9px}.browser-app .studio-summary button{padding:12px}.browser-app .source-list article>.button{min-width:54px}.browser-app .legend{flex-wrap:wrap}.browser-app .legend small{width:100%}.browser-app .fw-box .task-row{flex-wrap:wrap}.browser-app .task-row>div{min-width:0}.browser-app #global-search input::placeholder{font-size:12px}}

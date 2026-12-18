@@ -47,17 +47,20 @@ function syncWorkspace(){
  const active=el.dataset.flow?overview:'compare'in el.dataset?compare:el.dataset.view===view&&!overview&&!compare;
  el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')
  }
- $('#breadcrumb').textContent=org?.name||'Sample workspace';
+ $('#breadcrumb').textContent=org?.name||'Sample workspace';$('.org-switch').textContent=org?org.name+' ⌄':'Workspace ⌄';
  $('.workspace small').textContent=org?'Organization':'Sample workspace';
  $('.workspace').title='Switch or manage organizations';
  $('#channels').innerHTML=glyph('link')+(connected()?'Channels · '+connected().channels.length:'Connect accounts');
  $('.sidebar-bottom small').textContent='Private to this device';
  const active=S.drafts.filter(d=>d.status!=='archived'),approved=active.filter(d=>d.status==='approved').length;
  $('#side-plan').innerHTML=`<button data-flow="studio"><b>Editorial queue</b><span>${approved}/${active.length}</span><i><i style="width:${100*approved/(active.length||1)}%"></i></i>${active.length-approved} awaiting review</button>`;
+ $('#compose-shortcut').hidden=view==='studio';$('#channels').hidden=['studio','daily','settings'].includes(view)&&!!org;
  if(['settings','studio'].includes(view)&&org)$('#page .heading').insertAdjacentHTML('afterend',channelPanel());
  if(view==='studio'&&org){
  $('#draft-filter').insertAdjacentHTML('beforeend','<option value="delivery">Sent to Buffer</option>');$('#draft-filter').value=draftFilter;
- $('#page .studio-summary button:last-child').outerHTML=`<button data-pipeline-filter="delivery"><strong>${active.filter(d=>d.receipt).length}</strong><span>Sent to Buffer</span></button>`
+ $('#page .studio-summary button:last-child').outerHTML=`<button data-pipeline-filter="delivery"><strong>${active.filter(d=>d.receipt).length}</strong><span>Sent to Buffer</span></button>`;
+ for(const b of document.querySelectorAll('[data-pipeline-filter]'))b.setAttribute('aria-pressed',b.dataset.pipelineFilter===draftFilter);
+ if(!S.jobs.length)$('#studio-jobs').hidden=true
  }
 }
 function sampleSettings(){return heading('','Sample workspace','Fictional data for exploring Fieldwork.','<button class="button primary" data-org-menu>Manage organizations</button>')+channelPanel()+card('Start your own workspace','Enter your company website or social link.','<button class="button" data-view="research">Research a company</button>')}
@@ -86,14 +89,16 @@ function metricsData(){
  if(hasEngagement&&!posts.some(x=>Number.isFinite(x.views)))metrics[1]=['Reposts',p=>p.reposts,'link'];
  if(!hasEngagement&&shares.length)metrics.splice(0,4,['Published items',count,'post'],['HN submissions',p=>p.hn?1:null,'link'],['HN points',p=>p.points,'heart'],['HN comments',p=>p.hn?p.comments:null,'chat']);
  else if(!hasEngagement)metrics.splice(0,4,['Published items',count,'post'],['Pages',count,'views',pages],['Social links',count,'link',r.profiles||[]],['To review',count,'edit',S.drafts.filter(d=>d.status==='draft_needs_review')]);
- const rows=posts.concat(shares),buckets=Array.from({length:12},()=>[]);
+ const rows=posts.concat(shares);
+ const span=org?Math.min(days,Math.max(12,Math.ceil(Math.max(0,...rows.map(x=>(now-Date.parse(x.published_at))/dayMs).filter(Number.isFinite))))):days;
+ const origin=now-span*dayMs,buckets=Array.from({length:12},()=>[]);
  for(const x of rows){
- const i=Math.floor(12*(Date.parse(x.published_at)-start)/(now-start));
+ const i=Math.floor(12*(Date.parse(x.published_at)-origin)/(now-origin));
  if(i>=0&&i<=12)buckets[Math.min(i,11)].push(x)
  }
- const label=i=>new Date(start+days*dayMs*i/12).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+ const label=i=>new Date(origin+span*dayMs*i/12).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
  const nets=[...new Set(rows.map(x=>x.platform))].sort((a,b)=>rows.filter(x=>x.platform===b).length-rows.filter(x=>x.platform===a).length);
- return {r,posts,pages,shares,rows,metrics,buckets,total,values,label,nets,hasEngagement}
+ return {span,r,posts,pages,shares,rows,metrics,buckets,total,values,label,nets,hasEngagement}
 }
 function numberTiles(data){
  const {metrics,buckets,posts,shares,total,values}=data;
@@ -102,13 +107,19 @@ function numberTiles(data){
  const value=total(list,get)??(fixed||!i?0:null);
  const nums=buckets.map(b=>total(b.filter(x=>!!x.hn===label.startsWith('HN ')),get)||0);
  const points=nums.map((n,j)=>j*6+','+(25-22*n/Math.max(...nums,1))).join(' ');
- const hint=fixed?['','In saved research','From website','In editorial queue'][i]:i===0?new Set(posts.map(p=>p.platform)).size+' channels':label.startsWith('HN ')?'Hacker News · domain':values(list,get).length+' of '+list.length+' posts measured';
+ const hint=fixed?['','In saved research','From website','In editorial queue'][i]:i===0?new Set(posts.map(p=>p.platform)).size===1?'1 channel':new Set(posts.map(p=>p.platform)).size+' channels':label.startsWith('HN ')?'Hacker News · domain':values(list,get).length+' of '+list.length+' posts measured';
  return `<button class="fw-box metric t${i}" data-stat="${i}"><span>${label}<i>${glyph(icon)}</i></span><strong>${num(value)}</strong>${!fixed&&nums.some(Boolean)?`<svg class="spark" viewBox="0 0 66 30"><polyline points="${points}" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2"/></svg>`:''}<small>${hint}</small></button>`
  }).join('')
 }
 function prettyNet(n){return ({linkedin:'LinkedIn',youtube:'YouTube',instagram:'Instagram'})[n]||n}
 function series(data){
- const {metrics,buckets,label,nets,total,rows}=data;
+ const {metrics,buckets,label,nets,total,rows,r,pages,span}=data;
+ if(!buckets.flat().length&&org){
+ const cards=pages.length?pages:rows;
+ return `<section class="fw-box coverage-panel"><header><h2>${glyph('post')}${pages.length?'Website research':'Available sources'}</h2><button class="quiet" data-bulk>Import posts ${glyph('arrow')}</button></header>
+ ${cards.slice(0,3).map(p=>`<article>${sourceLine(p)}<p>${esc(p.text)}</p></article>`).join('')||'<p>No posts in this period. Try a longer reporting period or add a source.</p><button class="button" data-view="research">Research a website</button>'}
+ <small>Public engagement was unavailable for this period. Connect a channel or import measured posts.</small></section>`
+ }
  const allowed=[['Activity',()=>1],...metrics.slice(1).filter(x=>!x[3])];
  const [metric,get]=allowed.find(x=>x[0]===dash.metric)||allowed[0];
  const colors=nets.map((_,i)=>swatches[i%swatches.length]);
@@ -121,8 +132,8 @@ function series(data){
  return `<button class="fw-bar" data-bucket="${i}" aria-label="${dateLabel(i)}, ${sums[i]} ${metric}" aria-pressed="${dash.range===i}">${row.map((n,j)=>n?`<i style="height:${100*n/max}%;background:${colors[j]}"></i>`:'').join('')}<small>${label(i)}</small><span class="bar-tip"><b>${dateLabel(i)}</b>${detail}</span></button>`
  }).join('');
  const path=sums.map((n,i)=>(i?'L':'M')+(i*10+5)+' '+(100-100*n/max)).join(' ');
- return `<section class="fw-box graph"><header><h2>${glyph('chart')}${metric==='Activity'?'Publishing activity':metric+' by post date'}</h2><select id="chart-type" aria-label="Chart metric">${allowed.map(([k])=>`<option ${k===metric?'selected':''}>${k}</option>`).join('')}</select></header>
- <div class="legend">${nets.map((n,i)=>`<button data-net="${esc(n)}" aria-pressed="${dash.network===n}"><i style="background:${colors[i]}"></i>${esc(prettyNet(n))}</button>`).join('')}</div>
+ return `<section class="fw-box graph"><header><h2>${glyph('chart')}${metric==='Activity'?(data.shares.length?'Posts & domain shares':'Publishing activity'):metric+' by post date'}</h2><select id="chart-type" aria-label="Chart metric">${allowed.map(([k])=>`<option ${k===metric?'selected':''}>${k}</option>`).join('')}</select></header>
+ <div class="legend">${span<days?`<small>Latest ${span} days with coverage</small>`:''}${nets.map((n,i)=>`<button data-net="${esc(n)}" aria-pressed="${dash.network===n}"><i style="background:${colors[i]}"></i>${esc(prettyNet(n))}</button>`).join('')}</div>
  ${buckets.flat().length?`<div class="plot ${metric==='Activity'?'':'line-plot'}">${[0,1,2,3,4].map(i=>`<span style="bottom:${25*i}%"><small>${num(step*i)}</small></span>`).join('')}${metric==='Activity'?'':`<svg viewBox="0 0 120 100" preserveAspectRatio="none"><defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#3567ef" stop-opacity=".22"/><stop offset="1" stop-color="#3567ef" stop-opacity=".02"/></linearGradient></defs><path fill="url(#area)" d="${path}L115 100H5Z"/><path fill="none" stroke="#3567ef" stroke-width="2.5" vector-effect="non-scaling-stroke" d="${path}"/></svg>`}${bars}</div>`:`<div class="no-series">${rows.length?'No publication dates in this sample.':'No dated posts found in this period.'}<button class="button" data-bulk>Import post data</button></div>`}
  </section>`
 }
@@ -170,7 +181,7 @@ function analyticsBoard(){
  ${filters.length?`<button class="quiet" data-clear>Clear filters · ${esc(filters.join(' · '))} ×</button>`:''}
  <div class="metric-grid">${numberTiles(data)}</div>
  <div class="dash-grid">${series(data)}${mixPanel(data)}</div>
- ${r.mediumFeed||shares.length?`<p class="scope">${r.mediumFeed?articleLink(r.mediumFeed,'Medium RSS')+' · '+(r.articles?.length||0)+' articles retrieved. Private reads and views require author data. ':''}${shares.length?'Hacker News covers recent shares across '+esc(r.domain)+' including third-party authors. Points and comments belong to those threads.':''}</p>`:''}
+ ${r.mediumFeed||shares.length?`<p class="scope">${r.mediumFeed?articleLink(r.mediumFeed,'Medium RSS')+' · '+(r.articles?.length||0)+' articles retrieved. Private reads and views require author data. ':''}${shares.length?'Hacker News shows up to 30 recent links across '+esc(r.domain)+' including third-party authors. Points and comments belong to those threads.':''}</p>`:''}
  <div class="dash-grid detail-grid"><div class="fw-box sources-table" id="source-table"><header><h2>${glyph('post')}Content & sources</h2><div class="actions"><input id="source-find" aria-label="Search sources" type="search" value="${esc(dash.find)}" placeholder="Search sources"><select aria-label="Sort sources" id="source-sort"><option value="">Newest</option><option value="responses" ${dash.sort==='responses'?'selected':''}>Most replies</option><option value="views" ${dash.sort==='views'?'selected':''}>Most views</option></select></div></header>
  ${filters.length?`<button data-clear class="quiet">${esc(filters.join(' · '))} ×</button>`:''}
  <div class="list-header"><span>Source</span><span>${shares.length?'Views / pts':'Views'}</span><span>Replies</span><span>Action</span></div>
@@ -211,5 +222,5 @@ document.addEventListener('click',e=>{
  else if('topic' in d)dash.find=d.topic;
  else if('clear' in d){dashboardReset();brand=platform='';load();return}
  else return;
- dash.limit=6;draw();$('#source-table').scrollIntoView({block:'nearest',behavior:'smooth'})
+ dash.limit=6;draw();$('#source-table').scrollIntoView({block:'start',behavior:'smooth'})
 });

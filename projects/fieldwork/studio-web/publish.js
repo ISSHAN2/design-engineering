@@ -23,7 +23,7 @@ function connectDialog(after){
  const key=$('#buffer-key').value.trim();if(!key){msg.textContent='Enter the key created in Buffer.';return}
  auth.disabled=true;choice.replaceChildren();msg.textContent='Checking Buffer…';
  try{
- const {account}=await bufferCall(key,{action:'organizations'});if(!msg.isConnected)return;
+ const {account}=await bufferCall(key,{action:'organizations'});if(!msg.isConnected||!$('#modal').open)return;
  if(!account?.organizations?.length)throw Error('No accessible Buffer organizations.');
  $('#buffer-key').value='';msg.textContent='';
  choice.innerHTML='<label>Buffer organization<select id="account-id">'+account.organizations.map((o,i)=>'<option value="'+i+'">'+esc(o.name)+'</option>').join('')+'</select></label><button class="button primary" id="choose-account">Connect channels</button>';
@@ -96,7 +96,7 @@ function managePost(d){
 }
 function workflowRows(drafts){
  if(draftLayout==='calendar')return calendarView(drafts);
- const row=d=>`<article class="editor-row"><div><small>${esc(d.channel)} · ${esc(d.planned_date||'No date')}</small><h3>${esc(d.caption.slice(0,120))}</h3>${d.research_basis?.sources?.[0]?articleLink(d.research_basis.sources[0],'Source'):''}</div><span class="state-label">${d.receipt?'Sent to Buffer':d.status==='approved'?'Approved':d.status==='archived'?'Archived':'Needs review'}</span><div class="actions">${managePost(d)}</div></article>`;
+ const row=d=>`<article class="editor-row"><div><small>${esc(d.channel)} · ${esc(d.planned_date||'No date')}</small><h3>${esc(d.caption.split('\n')[0].slice(0,120))}</h3>${d.research_basis?.sources?.[0]?articleLink(d.research_basis.sources[0],'Source'):''}</div><span class="state-label">${d.receipt?'Sent to Buffer':d.status==='approved'?'Approved':d.status==='archived'?'Archived':'Needs review'}</span><div class="actions">${managePost(d)}</div></article>`;
  if(!drafts.length)return '<p class="hint">No matching drafts.</p>';
  if(draftLayout==='list')return drafts.map(row).join('');
  return [['draft_needs_review','Needs review'],['approved','Approved'],['delivery','Sent to Buffer'],...(showArchived?[['archived','Archived']]:[])].map(([id,label])=>{

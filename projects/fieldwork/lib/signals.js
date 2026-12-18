@@ -21,7 +21,10 @@ async function medium(u){
    if(link.protocol!=='https:'||!mediumHost(link.hostname))return [];
    link.search='';link.hash='';
    const title=e.find('title').text().trim().slice(0,220);
-   return [{brand:brand||'Medium',platform:'Medium',url:link.href,title,text:title,published_at:new Date(e.find('pubDate').text()).toISOString(),topics:e.find('category').toArray().map(x=>$(x).text().trim()).slice(0,8),views:null}]
+   const encoded=e.children().filter((_,x)=>x.name==='content:encoded').text();
+   const content=require('cheerio').load(encoded||'');
+   const summary=content('p').toArray().map(x=>content(x).text().replace(/\s+/g,' ').trim()).find(t=>t.length>48)?.slice(0,270)||'';
+   return [{summary,brand:brand||'Medium',platform:'Medium',url:link.href,title,text:title,published_at:new Date(e.find('pubDate').text()).toISOString(),topics:e.find('category').toArray().map(x=>$(x).text().trim()).slice(0,8),views:null}]
   }catch{return []}
  })
 }
@@ -46,7 +49,7 @@ async function investigate(u,company){
  const result=site.value||{name:host,pages:[],profiles:[],at:new Date().toISOString()};
  result.domain=host;result.discussions=discussions;result.discussionStatus=mentions.status;
  result.articles=articles;result.mediumFeed=feedFor(u);
- if(result.mediumFeed)result.name=articles[0]?.brand||host;
+ if(result.mediumFeed)result.name=result.mediumFeed==='https://medium.com/feed/blog'?'Medium':articles[0]?.brand||host;
  if(mediumHost(host))result.workspace=feedFor(u)||u.href;
  return result
 }

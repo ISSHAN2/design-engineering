@@ -1,6 +1,6 @@
 """Generate an interactive browser-local demo using wholly fictional fixture data."""
 import json
-import shutil
+import os
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -61,6 +61,8 @@ def build():
     html = html.replace('Fieldwork — Local Marketing Studio', 'Fieldwork — Company research')
     html = html.replace('%23105942','%232756dc').replace('%2395e4be','%2398d7ff').replace('<body>','<body class="browser-app">').replace('>LOCAL<','>WEB<').replace('>LIVE<','>SAMPLE<').replace('Local workspace','Sample workspace').replace('Runs on your laptop','Browser-local sample')
     (DEMO / 'index.html').write_text(html, encoding='utf-8')
+    if os.environ.get('VERCEL_ENV') == 'preview':
+        (DEMO / 'responsive.html').write_text('<title>Fieldwork width checks</title><style>body{background:#eceef4;display:flex;gap:15px}iframe{border:0;height:940px;flex:none}</style><iframe width="390" title="Phone" src="/"></iframe><iframe width="1024" title="Tablet" src="/"></iframe>')
     app = (ROOT / 'studio-web/app.js').read_text()
     start = app.index('async function request(path,body)')
     end = app.index('\nasync function load',start)
@@ -89,7 +91,7 @@ async function request(path,body){
   demoData.jobs.unshift({id:crypto.randomUUID(),kind:'draft',status:'succeeded',stage:'Sample caption prepared',created_at:created,updated_at:created});saveDemo();return {id};
  }
  if(path==='/api/drafts'&&body){const d=demoData.drafts.find(x=>x.id===body.id);if(!d||d.sending||d.receipt)throw Error('This draft is no longer editable.');if(!['draft_needs_review','approved','archived'].includes(body.status))throw Error('Unsupported draft state');d.caption=String(body.caption||'').slice(0,10000);d.status=body.status;d.channel=body.channel||d.channel||'Unassigned';d.planned_date=body.planned_date??d.planned_date??'';saveDemo();return {ok:true};}
- if(path==='/api/export')return {...structuredClone(base),drafts:structuredClone(demoData.drafts),jobs:structuredClone(demoData.jobs)};
+ if(path==='/api/export')return {observations:org?.posts,...structuredClone(base),...(org?{research:org.research}:{}),drafts:structuredClone(demoData.drafts),jobs:structuredClone(demoData.jobs)};
  if(path.startsWith('/api/log/'))return {text:'Fictional sample execution. Caption generated deterministically in this browser; no real collection or AI model ran.'};
  throw Error('This action requires the local Fieldwork application.');
 }
