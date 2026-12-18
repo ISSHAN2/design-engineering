@@ -45,7 +45,7 @@ function recordResearch(r){
  const old=target.posts.find(x=>x.url===p.url);
  if(old&&!old.collectedFromLink)continue;
  const row={...p,id:'link:'+p.url,collectedFromLink:true,collected_at:r.at};
- if(old)Object.assign(old,row);else target.posts.push(row)
+ if(old){if(old.views!=null&&row.views==null)row.views=old.views;Object.assign(old,row)}else target.posts.push(row)
  }
  target.cta??=home?.actions?.find(a=>/^(try|book|start|get started|sign up|download|shop|buy)/i.test(a))||'';
  target.message??='';target.audience??='';

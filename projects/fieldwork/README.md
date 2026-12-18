@@ -31,11 +31,16 @@ The studio is a single-user localhost prototype, not a secure public web service
 
 The archive’s example data, historical reports, personal paths and media were excluded from this public export.
 
-## Interactive browser example
+## Hosted workspace
 
-The public demo builds fictional research fixtures with `python build_demo.py`. Visitors can filter those observations, create deterministic sample captions, edit, approve and archive drafts in browser-local storage. No live data collection, model inference, automated publishing or real client information is involved. The full local Python application retains the actual research and generation capabilities. The separate Workflow lab contains two sanitized archival API graphs showing the image and video pipelines.
+Start with a website or supported social URL in the header. Fieldwork opens the organization's dashboard and prepares a review draft if a source is available and automatic preparation is enabled. The initial ExampleInvoice workspace is fictional. Research, drafts and plans stay in this browser. Export a snapshot before clearing browser storage.
 
-## Editorial workflow
+- Use the reporting period, chart, network list and searchable source rows to investigate activity. Compare posts uses a median with at least three comparable observations. Missing counts have no implied value.
+- Medium uses public RSS. Hacker News links represent sampled discussion across a domain, including third-party authors. Neither supplies private author statistics.
+- Open Daily workflow to choose preparation days and a preferred delivery time. Preparation runs on opening the app. A planned date alone does not send anything.
+- Under Social accounts, link profiles through [Buffer](https://publish.buffer.com/), enter a personal API key for this session, choose a Buffer organization and connect its channels. Use Channel performance for recent sent posts. Verify permissions for your channels. Use a trusted deployment only. The key goes through the deployment to Buffer on each request and is held in tab memory until disconnect or reload.
+- In Content studio, review a draft, approve its wording, select a text channel, choose a time or immediate delivery and confirm. Check the returned Buffer status. Use Buffer to verify delivery, change or cancel a scheduled post and resolve ambiguous failures before retrying. Fieldwork keeps the initial receipt. It does not poll for later status changes.
 
-Research briefing → evidence library → linked draft → review → editorial calendar. The planned date and channel are stored with each draft; nothing publishes or schedules externally. Evidence prioritization uses distinct observed brands and repeated question titles, not inferred customer demand. Coverage follows your configured business keywords. See the [product benchmark, design rationale and limitations](RESEARCH-AND-DESIGN.md).
+The hosted edition needs a Vercel project rooted here with the Node dependencies in package.json, Python build command and both API functions. Running python build_demo.py alone produces the static shell and sample fixtures. The local Python studio is separate. ComfyUI requires a running installation, matching workflows, models and nodes. The website cannot render on a visitor’s GPU by itself.
 
+See [research and design](RESEARCH-AND-DESIGN.md) and [workflows](WORKFLOWS.md).

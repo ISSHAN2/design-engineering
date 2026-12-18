@@ -4,7 +4,7 @@ function operation(b){
  const id=x=>{if(typeof x!=='string'||!/^[-_a-zA-Z0-9:]{1,120}$/.test(x))throw Error();return literal(x)};
  if(b.action==='organizations')return '{account{organizations{id name}}}';
  if(b.action==='channels')return '{channels(input:{organizationId:'+id(b.organization)+'}){id name service}}';
- if(b.action==='performance')return '{posts(input:{organizationId:'+id(b.organization)+',filter:{status:sent,channelIds:['+id(b.channel)+']},sort:[{field:createdAt,direction:desc}]}){edges{node{id text sentAt metricsUpdatedAt metrics{type value}}}}}';
+ if(b.action==='performance')return '{posts(input:{organizationId:'+id(b.organization)+',filter:{status:[sent],channelIds:['+id(b.channel)+']},sort:[{field:createdAt,direction:desc}]}){edges{node{id text sentAt metricsUpdatedAt metrics{type value}}}}}';
  if(!['now','schedule'].includes(b.action)||b.confirmed!==true||typeof b.text!=='string'||!b.text.trim()||b.text.length>10000)throw Error();
  if(b.action==='schedule'&&!(Date.parse(b.time)>Date.now()+60000))throw Error();
  const mode=b.action==='now'?'shareNow':'customScheduled,dueAt:'+literal(new Date(b.time).toISOString());

@@ -186,3 +186,25 @@ body.browser-app{--rail:0px;--gut:15px}.browser-app .shell{padding-bottom:86px}
 .browser-app .desk :is(h2,h3){color:var(--ink)}
 .browser-app .post-preview+.actions{margin-top:16px}
 @media(max-width:780px){.browser-app .sidebar{height:calc(68px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}.browser-app .nav-icon svg{height:19px;width:19px}.browser-app #page .studio-summary{gap:9px}.browser-app .studio-summary button{padding:12px}.browser-app .source-list article>.button{min-width:54px}.browser-app .legend{flex-wrap:wrap}.browser-app .legend small{width:100%}.browser-app .fw-box .task-row{flex-wrap:wrap}.browser-app .task-row>div{min-width:0}.browser-app #global-search input::placeholder{font-size:12px}}
+
+.browser-app .sidebar nav .nav[data-mobile-menu],.browser-app .sidebar .short-nav{display:none}
+.browser-app .topbar .top-actions{flex:none;width:auto}
+.browser-app .topbar #global-search{min-width:0}
+.browser-app .side-menu-list{display:grid;gap:10px}
+@media(max-width:1050px){body.browser-app .topbar .top-actions button.org-switch{display:block!important;max-width:29vw;text-overflow:ellipsis;overflow:hidden}}
+@media(max-width:780px){
+.browser-app .sidebar nav .nav[data-view=library],.browser-app .sidebar nav .long-nav{display:none}
+.browser-app .sidebar nav .nav[data-mobile-menu],.browser-app .sidebar nav .short-nav{display:flex}
+.browser-app .topbar .top-actions{width:auto;flex:0 0 auto}
+.browser-app .topbar .top-actions button{padding:8px}
+.browser-app #global-search button{flex:none}
+.browser-app #global-search input{font-size:16px}
+.browser-app .topbar #global-search{padding:0 5px;gap:3px}
+.browser-app #global-search>svg{display:none}
+.browser-app .sidebar nav button{max-width:20%}
+.browser-app .sidebar nav button .nav-icon{height:22px}
+.browser-app #source-table .list-header>span:nth-child(2){font-size:10px}
+.browser-app .dash-head .actions{gap:5px}
+.browser-app #source-table .source-list small{font-size:11px}
+.browser-app .source-list article>div:nth-child(2){white-space:nowrap}
+}

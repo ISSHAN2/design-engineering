@@ -1,6 +1,23 @@
 # Fieldwork: product benchmark and redesign
 ## Scope
-A local marketing workspace for a small operator who wants to understand public competitor content, choose defensible editorial ideas, produce creative assets, and review them. Its distinction is evidence lineage and local rendering, not the number of connected social accounts. The public demo uses synthetic data and cannot publish, collect live data, or render media; the local Python studio is the working application.
+Fieldwork supports a local production studio and a hosted research and editorial workspace. Earlier benchmark notes below describe the stages leading to the current version.
+
+## How the five dashboard references shaped Fieldwork
+
+| Reference | What helps | Application |
+| --- | --- | --- |
+| Finexy | Compact related totals, searchable recent activity, secondary actions within reach | Four measures with coverage, searchable source ledger, direct draft and thread actions. |
+| Journal | Day-by-day visibility, recent entries, prompts derived from history | The seven-day dashboard and fourteen-day planner distinguish plans and Buffer receipts. Opening a day shows drafts or starts a dated one. Topic buttons filter the underlying sources. |
+| Consultation analytics | Metrics with denominators, color keyed categories, conversion stages | Measured post counts, clickable channel shares and review counts. Queue progress shows approved drafts over active drafts. A conversion percentage needs actual conversion events. |
+| Salesify | Clear navigation, selectable period, volume versus trend | A collapsed or expanded sidebar, period selector, stacked activity bars and a line view of available metrics by publication date. |
+| Firma | Organization context, contextual actions, chart inspection and task list | Workspace switcher, persistent URL search, source export, keyboard-accessible period columns, review queue and upcoming dates. |
+
+A company with no dated social sample gets the website findings in the graph space. Fieldwork never assigns synthetic company engagement. Activity is a snapshot of fetched and imported sources. The line chart sums reported values for posts grouped by publication time. It cannot reconstruct historical follower growth. Medium articles and Hacker News submissions remain separate sources. Hacker News search is limited to the latest 30 matching stories within a year, including subdomains. Private analytics require account access or data provided by the operator.
+
+The approval step and the delivery step are separate. The [Buffer API](https://developers.buffer.com/) handles delivery after confirmation. [Post status](https://developers.buffer.com/types/PostStatus.html) and [metric fields](https://developers.buffer.com/types/PostMetric.html) determine what Fieldwork can report. Provider tests mock the external requests, so they do not prove account permissions or live delivery. See the README for connection steps.
+
+## Earlier research
+
 
 ## Benchmark, method and decisions
 - Hands-on: [Buffer guest workspace](https://publish.buffer.com/p). Opened the calendar, launched the composer, chose LinkedIn, entered fictional text and saw a channel preview; cleared it without saving or publishing. Opened Insights and enabled preview. Calendar is a planning surface independent of whether a post is published; editor retains context; unconnected accounts are explicit. Implemented editable planned date/channel and a week view, a distinct review preview, and clearly marked public demo.

@@ -51,14 +51,14 @@ function addPost(old){
  <label>Topic or headline<input name="title" required maxlength="250"></label>
  <div class="planning-fields"><label>Channel<select name="platform">${channelOptions('LinkedIn')}</select></label>
  <label>Published<input name="published_at" required type="date" value="${new Date().toISOString().slice(0,10)}"></label></div>
- <label>Views, if available<input type="number" min="0" name="views"></label>
+ <div class="planning-fields">${['views','likes','replies','reposts'].map(k=>`<label>${k[0].toUpperCase()+k.slice(1)}<input type="number" min="0" name="${k}" placeholder="Unknown"></label>`).join('')}</div>
  <button type="submit" class="button primary">Save post</button></form>`);
- if(old)$('#observation').insertAdjacentHTML('beforeend','<button type="button" class="button" data-remove-post="'+old.id+'">Remove post</button>');if(old)for(const input of $('#observation').elements)if(input.name)input.value=old[input.name]??'';
+ if(old)$('#observation').insertAdjacentHTML('beforeend','<button type="button" class="button" data-remove-post="'+esc(old.id)+'">Remove post</button>');if(old)for(const input of $('#observation').elements)if(input.name)input.value=input.name==='published_at'?old.published_at?.slice(0,10)||'':old[input.name]??'';
  $('#observation').onsubmit=e=>{
   e.preventDefault();e.stopPropagation();
   const p=Object.fromEntries(new FormData(e.target));
   if(!p.brand.trim()||!p.title.trim()||org.posts.some(x=>x.url===p.url&&x.id!==old?.id))return toast('Check the brand, headline and duplicate URLs.',true);
-  p.id=crypto.randomUUID();p.views=p.views===''?null:Number(p.views);p.text=p.title;p.collected_at=new Date().toISOString();
+  p.id=crypto.randomUUID();for(const k of ['views','likes','replies','reposts'])p[k]=p[k]===''?null:Number(p[k]);p.text=p.title;p.collected_at=new Date().toISOString();
   if(old)Object.assign(old,p,{id:old.id});else org.posts.unshift(p);if(!persistOrgs())return;
   brand=platform='';days=365;$('#modal').close();load();
  };
@@ -79,7 +79,7 @@ function ownState(){
 }
 function orgResearch(){
  return heading('','Competitor research',esc(org.audience||org.name),button('Export','export')+'<button class="button primary" data-observe>+ Add post</button>')+filters()+comparison()+
- card('Source posts',S.analytics.posts.length+' in this period',S.analytics.posts.map(p=>`<div class="org-row"><div><small>${esc(p.brand)} · ${esc(p.platform)} · ${esc(p.published_at)}</small><br><a href="${esc(p.url)}" target="_blank" rel="noreferrer">${esc(p.title)} ↗</a></div>${evidenceAction(p,'Draft')}<button class="button small" data-edit-post="${p.id}">Edit</button><button class="button small" data-remove-post="${p.id}">Remove</button></div>`).join('')||'<p>Save a competitor post to compare brands and start a draft from its source.</p>');
+ card('Source posts',S.analytics.posts.length+' in this period',S.analytics.posts.map(p=>`<div class="org-row"><div><small>${esc(p.brand)} · ${esc(p.platform)} · ${esc(p.published_at)}</small><br><a href="${esc(p.url)}" target="_blank" rel="noreferrer">${esc(p.title)} ↗</a></div>${evidenceAction(p,'Draft')}<button class="button small" data-edit-post="${esc(p.id)}">Edit</button><button class="button small" data-remove-post="${p.id}">Remove</button></div>`).join('')||'<p>Save a competitor post to compare brands and start a draft from its source.</p>');
 }
 
 let sourceOrder='lift',weekFocus=-1;
@@ -111,11 +111,11 @@ function benchmark(){
  return title+filters()+`<div class="performance">${chart}</div>
  <section class="ledger"><header><h2>Source posts ${weekFocus>=0?'<button class="button small" data-period="-1">Clear period ×</button>':''}</h2><select id="order-posts" aria-label="Sort posts">${[['lift','Relative performance'],['views','Most views'],['new','Newest first']].map(([k,l])=>`<option value="${k}" ${sourceOrder===k?'selected':''}>${l}</option>`).join('')}</select></header>
  <p class="method">Relative performance compares views with the median of at least three other posts by the same brand on the same channel. Missing counts stay blank.</p>
- ${data.map(({p,base,count,lift})=>`<article class="source-line"><div><small>${esc(p.brand)} · ${esc(p.platform)} · ${date(p.published_at)}</small><a target="_blank" rel="noreferrer" href="${esc(p.url)}">${esc(p.title||p.text)} ↗</a></div><div><strong>${num(p.views)}</strong><small>Views</small></div><div><strong class="${lift>1?'positive':''}">${lift==null?'—':lift.toFixed(2)+'×'}</strong><small>${base!=null?'Median '+num(base):count+' peers'}</small></div><div class="row-tools">${org?`<button class="button small" data-edit-post="${p.id}">Edit</button>`:''}<button class="button small" data-write="${esc(p.id)}">Write draft</button></div></article>`).join('')||'<p>Try a wider time range or clear the brand filter.</p>'}</section>
+ ${data.map(({p,base,count,lift})=>`<article class="source-line"><div><small>${esc(p.brand)} · ${esc(p.platform)} · ${date(p.published_at)}</small><a target="_blank" rel="noreferrer" href="${esc(p.url)}">${esc(p.title||p.text)} ↗</a></div><div><strong>${num(p.views)}</strong><small>Views</small></div><div><strong class="${lift>1?'positive':''}">${lift==null?'—':lift.toFixed(2)+'×'}</strong><small>${base!=null?'Median '+num(base):count+' peers'}</small></div><div class="row-tools">${org?`<button class="button small" data-edit-post="${esc(p.id)}">Edit</button>`:''}<button class="button small" data-write="${esc(p.id)}">Write draft</button></div></article>`).join('')||'<p>Try a wider time range or clear the brand filter.</p>'}</section>
  <details class="bench-extra"><summary>Compare brands</summary>${comparison()}</details>${org?button('Export organization','export'):button('Export sample','export')+card('Editorial opportunities','Questions across the selected posts',opportunitiesPanel())}`;
 }
 function bulk(){
- openModal(modalHead('Import posts','Copy rows from a spreadsheet, including the column names. Tab-separated and CSV rows are supported.')+`<form class="org-list" id="bulk-form"><label>Spreadsheet rows<textarea rows="8" required placeholder="brand,platform,url,title,published_at,views"></textarea></label><p>Use YYYY-MM-DD for dates. Leave unavailable views blank.</p><output role="status"></output><button type="submit" class="button primary">Review import</button></form>`);
+ openModal(modalHead('Import posts','Copy rows from a spreadsheet, including the column names. Tab-separated and CSV rows are supported.')+`<form class="org-list" id="bulk-form"><label>Spreadsheet rows<textarea rows="8" required placeholder="brand,platform,url,title,published_at,views,likes,replies,reposts"></textarea></label><p>Use YYYY-MM-DD for dates. Views, likes, replies and reposts are optional. Leave unknown values blank.</p><output role="status"></output><button type="submit" class="button primary">Review import</button></form>`);
  const f=$('#bulk-form'),input=f.querySelector('textarea'),status=f.querySelector('output'),submit=f.querySelector('button');let ready=null;
  input.oninput=()=>{ready=null;submit.textContent='Review import';status.textContent=''};
  f.onsubmit=e=>{
@@ -127,9 +127,9 @@ function bulk(){
   for(const [i,line] of lines.entries()){
    const values=split(line),get=k=>values[cols.indexOf(k)]||'';
    const channel=channels.find(x=>x.toLowerCase()===get('platform').toLowerCase()),dt=get('published_at'),v=get('views');
-   if(!get('brand')||!get('title')||!channel||!/^https?:\/\/[^\s]+$/i.test(get('url'))||!/^\d{4}-\d\d-\d\d$/.test(dt)||!Number.isFinite(Date.parse(dt))||new Date(dt).toISOString().slice(0,10)!==dt||Date.parse(dt)>Date.now()||v&&!/^\d+$/.test(v)){status.textContent='Check row '+(i+2)+' for missing fields, unsupported channel, date, URL or views.';return}
+   if(!get('brand')||!get('title')||!channel||!/^https?:\/\/[^\s]+$/i.test(get('url'))||!/^\d{4}-\d\d-\d\d$/.test(dt)||!Number.isFinite(Date.parse(dt))||new Date(dt).toISOString().slice(0,10)!==dt||Date.parse(dt)>Date.now()||['views','likes','replies','reposts'].some(k=>get(k)&&!/^\d+$/.test(get(k)))){status.textContent='Check row '+(i+2)+' for missing fields, unsupported channel, date, URL or views.';return}
    if(seen.has(get('url'))){duplicates++;continue}
-   seen.add(get('url'));batch.push({id:crypto.randomUUID(),brand:get('brand'),title:get('title'),text:get('title'),platform:channel,url:get('url'),published_at:dt,views:v?Number(v):null,collected_at:new Date().toISOString()});
+   seen.add(get('url'));batch.push({id:crypto.randomUUID(),brand:get('brand'),title:get('title'),text:get('title'),platform:channel,url:get('url'),published_at:dt,...Object.fromEntries(['views','likes','replies','reposts'].map(k=>[k,get(k)?Number(get(k)):null])),collected_at:new Date().toISOString()});
   }
   status.textContent=batch.length+' new posts · '+duplicates+' duplicates skipped';if(batch.length){ready=batch;submit.textContent='Import '+batch.length+' posts'}
  };

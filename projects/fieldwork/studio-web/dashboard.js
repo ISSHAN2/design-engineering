@@ -31,6 +31,16 @@ function setupWorkspace(){
  nav.append(nav.querySelector('[data-view=library]'));
  nav.insertAdjacentHTML('beforeend','<small>Manage</small>'+item('Social accounts','link','data-connect'));
  nav.append(nav.querySelector('[data-view=settings]'));
+ for(const [target,short] of [['studio','Studio'],['daily','Planner']]){
+ const b=nav.querySelector('[data-view='+target+']');
+ b.lastChild.nodeType===3?b.lastChild.remove():b.childNodes[1].remove();
+ b.insertAdjacentHTML('beforeend',`<span class="long-nav">${target==='studio'?'Content studio':'Daily workflow'}</span><span class="short-nav">${short}</span>`)
+ }
+ nav.insertAdjacentHTML('beforeend',item('More','panel','data-mobile-menu'));
+ nav.querySelector('[data-mobile-menu]').onclick=()=>{
+ openModal(modalHead('Workspace',esc(org?.name||'Sample workspace'))+'<div class="side-menu-list"><button class="button" data-org-menu>Organizations</button><button class="button" data-connect>Social accounts</button><button class="button" data-compare>Compare posts</button><button class="button" data-view="library">Asset library</button><button class="button" data-view="settings">Business &amp; sources</button></div>');
+ $('.side-menu-list').onclick=()=>$('#modal').close()
+ };
  $('.wordmark').onclick=e=>{e.preventDefault();nav.querySelector('[data-flow]').click()};
  $('.wordmark').insertAdjacentHTML('afterend',`<button id="collapse-nav" title="Toggle sidebar" aria-label="Toggle sidebar">${glyph('panel')}</button>`);
  $('#collapse-nav').onclick=()=>document.body.classList.toggle('compact');
@@ -38,7 +48,8 @@ function setupWorkspace(){
  $('.breadcrumb').insertAdjacentHTML('afterend',`<form id="global-search">${glyph('find')}<input aria-label="Research a company or social link" placeholder="Research a website or social link" maxlength="500" autocomplete="off" required><button title="Start research" aria-label="Start research">${glyph('arrow')}</button></form>`);
  $('#global-search').onsubmit=e=>{e.preventDefault();e.stopPropagation();const q=e.target.querySelector('input').value.trim();if(q){view='research';sub='lookup';report=null;draw();window.scrollTo(0,0);lookup(q);e.target.reset()}};
  $('.top-actions').insertAdjacentHTML('afterbegin',`<button class="button" id="channels" data-connect></button><button class="button primary" id="compose-shortcut" data-idea="" aria-label="New draft">${glyph('add')}<span>New draft</span></button>`);
- side.querySelectorAll('.nav').forEach(x=>x.title=x.textContent.trim());
+ side.querySelectorAll('.nav').forEach(x=>x.title=x.querySelector('.long-nav')?.textContent||x.textContent.trim());
+ const mq=matchMedia('(max-width:780px)'),placeholder=()=>$('#global-search input').placeholder=mq.matches?'Website or social link':'Research a website or social link';mq.addEventListener('change',placeholder);placeholder();
  document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'&&!$('#modal').open){e.preventDefault();$('#global-search input').focus()}})
 }
 function syncWorkspace(){
@@ -214,7 +225,7 @@ document.addEventListener('click',e=>{
  if('stat' in d){
  const [label,,,fixed]=metricsData().metrics[+d.stat];
  if(fixed){if(+d.stat===3){view='studio';draw()}else $('[data-report]')?.click();return}
- dash.metric=+d.stat===0?'Activity':label;draw();$('.graph').scrollIntoView({block:'nearest'});return
+ dash.metric=+d.stat===0?'Activity':label;draw();($('.graph')||$('.coverage-panel'))?.scrollIntoView({block:'nearest'});return
  }
  if('expand' in d){dash.limit+=12;filterRows();return}
  if('net' in d)dash.network=dash.network===d.net?'':d.net;
