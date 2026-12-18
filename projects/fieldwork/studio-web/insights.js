@@ -45,8 +45,10 @@ function tagsFor(p,all){
 function suggestion(o,p){
  const title=(p.title||p.text||'').split(/ [|–—] /)[0].replace(/https?:\/\/\S+/g,'').trim().slice(0,150);
  const detail=(p.summary||p.text||'').replace(/https?:\/\/\S+/g,'').split(/(?<=[.!?])\s+/).find(x=>x.length>25&&x.length<210&&!title.includes(x)&&!x.includes(title));
- const topic=terms([p],o.name)[0]?.label;
- const end=o.goal==='Start a discussion'?'What would you want us to explain next?':o.goal==='Drive site visits'?(o.cta||'Read the full story'):'';
+ const picks=terms([p],o.name);
+ const topic=(picks.find(x=>x.key.includes(' '))||picks[0])?.label;
+ const audience=o.audience?.trim();
+ const end=o.goal==='Start a discussion'&&topic?'What’s the hardest part of '+topic+' for '+(audience||'you')+'?':o.goal==='Drive site visits'?(o.cta||'Read the full story'):'';
  return [title,detail,o.message&&detail!==o.message?o.message:'',end,p.url,topic?tagsFor(p,terms(o.posts,o.name)).join(' '):''].filter(Boolean).join('\n\n')
 }
 function companyInsight(data){
@@ -57,11 +59,12 @@ function companyInsight(data){
  const replies=posts.filter(p=>Number.isFinite(p.replies??p.comments)).sort((a,b)=>(b.replies??b.comments)-(a.replies??a.comments));
  const post=win?.post||(replies[0]&&(replies[0].replies??replies[0].comments)>0?replies[0]:all[recurring?.items.values().next().value??0]);
  const flow=rhythm(win?posts.filter(p=>p.platform===post.platform):posts);
- const offer=org.message||r.pages?.[0]?.description||r.pages?.[0]?.headline||r.offers?.slice(0,4).join(' · ')||'No company description found. Add an audience and product message to guide the drafts.';
+ const evidence=briefEvidence(r,posts,org.name);
+ const offer=org.message||evidence.text||'No company description found. Add an audience and product message to guide the drafts.';
  const countLabel=posts.length?'posts':'pages';
  return `<section class="fw-box strategy"><div><header><h2>${glyph('grid')}Company brief</h2><button class="quiet" data-edit-org="${org.id}">Edit</button></header>
- <p>${esc(offer)}</p><small>Goal · ${esc(org.goal||'Explain the product')}</small>${org.audience?`<small>Audience · ${esc(org.audience)}</small>`:''}
- <div class="topics">${(r.offers||[]).filter(x=>!/^https|^\d/.test(x)).slice(0,4).map(x=>`<span>${esc(x)}</span>`).join('')}</div>
+ <p>${esc(offer)} ${!org.message&&evidence.url?articleLink(evidence.url,'Source'):''}</p><small>Goal · ${esc(org.goal||'Explain the product')}</small>${org.audience?`<small>Audience · ${esc(org.audience)}</small>`:''}
+ <div class="topics">${evidence.offers.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
  <button class="quiet" data-sources>${glyph('link')}Review ${allProfiles().length} social links & feeds ${glyph('arrow')}</button></div>
  <div><header><h2>${glyph('edit')}What to post next</h2><button class="quiet" data-compare>Compare ${glyph('arrow')}</button></header>
  ${post?`<p>${win?`This ${esc(post.platform)} post received <b>${num(win.value)} ${win.metric}</b>, ${win.ratio.toFixed(1)}× the median of ${win.n} comparable posts. ${win.idea}`:post===replies[0]&&(post.replies??post.comments)>0?`The most discussed post has ${num(post.replies??post.comments)} replies. Follow up with an answer to a reader question.`:recurring?`<b>${esc(recurring.label)}</b> appears in ${recurring.n} of ${all.length} ${countLabel}. Try a short explainer on one specific case.`:'Start with a walkthrough of this source. There is too little data to rank themes.'}</p>
@@ -144,7 +147,7 @@ async function scan(o,refresh=false){
  })]);
  if(!current())return;
  o.attempted=Date.now();if(!failed)o.lastCheck=Date.now();
- if(!persistOrgs())return;
+ if(!persistOrgs()){updateRead('Storage full. Refresh could not be saved.');return}
  if(report===original)report=o.research;
  updateRead(failed?'Website unavailable. Previous results kept.':'Last checked '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
  await load(view==='research'&&!$('#modal').open&&document.activeElement?.closest('form')==null);
@@ -283,4 +286,24 @@ function suggestedTests(posts){
  }).join('');
  if(!signals)return '';
  return `<section class="fw-box tests-panel"><header><h2>${glyph('chart')}Channel experiments</h2><small>${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}</small></header><div>${signals}</div><small>Times describe the observed sample. Suggested tags come from source keywords. Performance comparisons use the same brand, channel, short-form flag and post age group.</small></section>`
+}
+
+function briefEvidence(r,posts,name){
+ const pages=r.pages||[],words=terms(posts,name);
+ const generic=/^(?:home|products?|solutions?|resources?|pricing|contact us|plans|company|help|support|developers?|customers?|industries|partners?|enterprise|features|platforms?|about us|start now|news|newsroom|explore|documentation|articles|contact sales|for business|overview|menu|services|all products|careers|benefits|use cases|see all|security & privacy|terms and conditions)$/i;
+ const offers=[...new Set((r.offers||[]).map(x=>x.trim()).filter(x=>!generic.test(x)&&!/^https|^\d|^all |^view |^see |^sign |^log /i.test(x)))];
+ const ranked=pages.flatMap(p=>[p.description,p.headline].filter(Boolean).map(text=>{
+ const match=words.slice(0,20).filter(x=>text.toLowerCase().includes(x.key)).length;
+ const specific=offers.filter(x=>text.toLowerCase().includes(x.toLowerCase())).length;
+ const score=Math.min(5,text.length/28)+Math.min(5,match)+Math.min(4,specific*2)+Math.min(3,(text.match(/,/g)||[]).length)
+ +(/\/(products?|services|solutions|features)\/?$/i.test(p.url)?2:0)
+ -(/^(welcome|home|about us|discover the future)|on a mission|next generation|world['’]s (first|best)/i.test(text)?6:0)
+ -(/\/(prices?|pricing|contact|login)\b/.test(p.url)?4:0);
+ return {text,url:p.url,score}
+ })).sort((a,b)=>b.score-a.score);
+ const best=ranked[0];
+ const fallback=words.filter(w=>w.n>1&&!generic.test(w.label)).slice(0,3);
+ const text=best?.text||(fallback.length?'Recent publications cover '+fallback.map(t=>t.label).join(', ')+'.':offers.slice(0,5).join(' · '));
+ const chips=offers.length?offers:terms(pages.map(x=>({title:[x.description,...(x.headings||[])].join(' ')})),name).filter(x=>x.n>=2&&!generic.test(x.label)).map(x=>x.label);
+ return {text,url:best?.url,offers:chips.slice(0,4)}
 }

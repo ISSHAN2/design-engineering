@@ -51,3 +51,8 @@ test('tus upload contract covers creation, intermediate offset and final receipt
  mock.mock.mockImplementation(async()=>({status:200,json:async()=>({status:'ready',type:'video',id:'asset'})}));
  await route({...req,body:{...part,offset:4}},res);assert.equal(res.value.asset.id,'asset')
 });
+
+test('a concrete product page outranks the homepage slogan',()=>{
+ const c=tools(),result=c.briefEvidence({pages:[{url:'https://example.org/',description:'Welcome to our next generation platform'},{url:'https://example.org/products/',description:'We provide weather alerts, traffic forecasts and air quality data for city planners.'}],offers:['Products','Resources','Weather alerts','Traffic forecasts']},[],'Example');
+ assert.match(result.text,/weather alerts/);assert.equal(result.offers.join(','),'Weather alerts,Traffic forecasts')
+});

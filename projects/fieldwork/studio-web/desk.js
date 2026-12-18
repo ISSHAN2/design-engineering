@@ -53,7 +53,7 @@ function researchSource(id){
  return {...p,brand:p.brand||report.name,id:'link:'+p.url,platform:p.platform||'Other',title:p.title||p.headline}
 }
 async function lookup(input){
- const targetId=attachTo;attachTo='';const stamp=++runId,form=$('#lookup'),msg=$('#lookup-msg');
+ const targetId=attachTo===org?.id?attachTo:'';attachTo='';const stamp=++runId,form=$('#lookup'),msg=$('#lookup-msg');
  if(!form)return;
  form.querySelector('input').value=input;form.classList.add('working');msg.textContent='Reading the website and looking for social profiles…';
  const hint=setTimeout(()=>{if(stamp===runId&&form.isConnected)msg.textContent='Checking publications and public discussions. Some sites take a few more seconds…'},4500);

@@ -46,7 +46,7 @@ function setupWorkspace(){
  $('#collapse-nav').onclick=()=>document.body.classList.toggle('compact');
  $('.sidebar-bottom').insertAdjacentHTML('afterbegin','<div id="side-plan"></div>');
  $('.breadcrumb').insertAdjacentHTML('afterend',`<form id="global-search">${glyph('find')}<input aria-label="Research a company or social link" placeholder="Research a website or social link" maxlength="500" autocomplete="off" required><button title="Start research" aria-label="Start research">${glyph('arrow')}</button></form>`);
- $('#global-search').onsubmit=e=>{e.preventDefault();e.stopPropagation();const q=e.target.querySelector('input').value.trim();if(q){view='research';sub='lookup';report=null;draw();window.scrollTo(0,0);lookup(q);e.target.reset()}};
+ $('#global-search').onsubmit=e=>{e.preventDefault();e.stopPropagation();const q=e.target.querySelector('input').value.trim();if(q){attachTo='';view='research';sub='lookup';report=null;draw();window.scrollTo(0,0);lookup(q);e.target.reset()}};
  $('.top-actions').insertAdjacentHTML('afterbegin',`<button class="button" id="channels" data-connect></button><button class="button primary" id="compose-shortcut" data-idea="" aria-label="New draft">${glyph('add')}<span>New draft</span></button>`);
  side.querySelectorAll('.nav').forEach(x=>x.title=x.querySelector('.long-nav')?.textContent||x.textContent.trim());
  const mq=matchMedia('(max-width:780px)'),placeholder=()=>$('#global-search input').placeholder=mq.matches?'Website or social link':'Research a website or social link';mq.addEventListener('change',placeholder);placeholder();

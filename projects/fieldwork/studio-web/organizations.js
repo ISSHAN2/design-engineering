@@ -4,7 +4,7 @@ const activeId=location.hash.startsWith('#org-')?location.hash.slice(5):sessionS
 let org=orgs.find(o=>o.id===activeId&&!o.archived);
 let draftKey=org?'fw-drafts-'+org.id:'fieldwork-demo-v3';
 function switchOrg(id){
- sampleMode=id==='';reading=null;readMessage='';compareNetwork='';
+ sampleMode=id==='';attachTo='';reading=null;readMessage='';compareNetwork='';
  sessionStorage.setItem('fw-active',id);localStorage.setItem('fw-last-workspace',id);
  history.replaceState(null,'',location.pathname);
  org=orgs.find(x=>x.id===id&&!x.archived);
