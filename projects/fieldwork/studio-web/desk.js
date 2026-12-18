@@ -17,7 +17,7 @@ function desk(){
 function articleLink(url,label){return `<a href="${esc(url)}" target="_blank" rel="noreferrer">${esc(label)} ↗</a>`}
 function renderReport(){
  const r=report;
- const head=`<header class="result-top"><button data-back>← Research</button><span>Retrieved ${date(r.at)}</span><button data-run="${esc(r.input)}">Refresh</button></header>`;
+ const head=`<div class="handoff"><strong>Saved to ${esc(org?.name)}</strong><button data-flow="overview">View dashboard ↗</button><button data-flow="studio">Review drafts ↗</button></div><header class="result-top"><button data-back>← Research</button><span>Retrieved ${date(r.at)}</span><button data-run="${esc(r.input)}">Refresh</button></header>`;
  if(r.pages){
  const lead=r.pages[0],ctas=[...new Set(r.pages.flatMap(p=>p.actions))];
  return head+`<section class="readout"><div><small>${r.pages.length} public page${r.pages.length===1?'':'s'}</small><h1>${esc(r.name)}</h1><p>${esc(lead.headline||lead.title)}</p></div><aside><h3>Calls to action</h3>${ctas.slice(0,4).map(x=>`<p>${esc(x)}</p>`).join('')||'None found in page links'}</aside></section>
@@ -59,9 +59,9 @@ async function lookup(input){
  const res=await fetch('/api/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:input}),signal:AbortSignal.timeout(18000)});
  const data=await res.json();if(!res.ok)throw Error(data.error);
  if(stamp!==runId||!form.isConnected)return;
- report={...data,input};focusWord='';sortSignal='replies';
+ report={...data,input};if(!recordResearch(report)){msg.textContent='Storage full. Free space to save this research.';return}focusWord='';sortSignal='replies';
  try{localStorage.setItem(historyKey(),JSON.stringify([report,...reports().filter(r=>r.input!==input)].slice(0,8)))}catch{toast('Storage full. Results available for this session only.',true)}
- draw();window.scrollTo(0,0);
+ await load();window.scrollTo(0,0);
  const feedUrl=data.profiles?.find(url=>/^https:\/\/(bsky\.app\/profile\/|mastodon\.social\/@)/.test(url));
  if(feedUrl){
  const panel=$('#connected-feed');panel.textContent='Checking the linked public feed…';
@@ -71,7 +71,7 @@ async function lookup(input){
  const feed=await response.json();
  if(!feed.posts?.length||stamp!==runId||report!==target)return;
  target.feed=feed.posts.sort((a,b)=>b.replies-a.replies);target.feedUrl=feedUrl;
- panel.innerHTML=feedPreview(target);
+ recordResearch(target);await load(false);if(panel.isConnected)panel.innerHTML=feedPreview(target);else if(view==='research'&&sub==='overview')draw();
  localStorage.setItem(historyKey(),JSON.stringify([target,...reports().filter(r=>r.input!==input)].slice(0,8)))
  }catch{}finally{if(!target.feed)panel.textContent='The linked feed was unavailable.'}
  }
@@ -84,7 +84,7 @@ document.addEventListener('click',e=>{
  if(d.run)return lookup(d.run);
  if(d.overlap){focusWord=d.overlap;report={posts:report.feed,input:report.feedUrl,at:report.at};sortSignal='replies'}
  else if('back' in d){report=null;runId++}
- else if('recall' in d){report=reports()[+d.recall];focusWord=''}
+ else if('recall' in d){report=reports()[+d.recall];focusWord='';if(report&&recordResearch(report)){load();return}}
  else if(d.word)focusWord=d.word===focusWord?'':d.word;
  else if(d.rank)sortSignal=d.rank;
  else return;

@@ -1,15 +1,15 @@
 const orgKey='fieldwork-organizations-v1';
 let orgs=JSON.parse(localStorage.getItem(orgKey)||'[]');
-const activeId=location.hash.startsWith('#org-')?location.hash.slice(5):sessionStorage.getItem('fw-active');
+const activeId=location.hash.startsWith('#org-')?location.hash.slice(5):sessionStorage.getItem('fw-active')??localStorage.getItem('fw-last-workspace');
 let org=orgs.find(o=>o.id===activeId&&!o.archived);
 let draftKey=org?'fw-drafts-'+org.id:'fieldwork-demo-v3';
 function switchOrg(id){
- sessionStorage.setItem('fw-active',id);
+ sessionStorage.setItem('fw-active',id);localStorage.setItem('fw-last-workspace',id);
  history.replaceState(null,'',location.pathname);
  org=orgs.find(x=>x.id===id&&!x.archived);
  draftKey=org?'fw-drafts-'+org.id:'fieldwork-demo-v3';
  weekFocus=-1;demoData=null;sourceSelection=null;composeOpen=false;showArchived=false;
- view='research';sub='lookup';report=null;runId++;days=90;brand=platform=draftQuery=postQuery='';
+ view='research';sub=org?.research?'overview':'lookup';report=org?.research||null;runId++;days=90;brand=platform=draftQuery=postQuery='';
  draftFilter='all';calendarOffset=0;S=null;
  $('#modal').close();$('#page').replaceChildren();
  for(const key of Object.keys(formMemory))delete formMemory[key];
@@ -74,7 +74,7 @@ document.addEventListener('click',e=>{
 });
 function ownState(){
  const posts=org.posts.filter(p=>(!brand||p.brand===brand)&&(!platform||p.platform===platform)&&Date.parse(p.published_at)>=Date.now()-days*86400000);
- return {profile:{brand:org.name,audience:org.audience,approved_claims:[org.message],cta:org.cta},filters:{brands:[...new Set(org.posts.map(p=>p.brand))],platforms:[...new Set(org.posts.map(p=>p.platform))]},analytics:{posts,count:posts.length,opportunities:posts.map(p=>({...p,topic:p.title,source_url:p.url})),questions:[],pillars:[]},drafts:[],jobs:[],token:'demo'};
+ return {profile:{brand:org.name,audience:org.audience,approved_claims:[org.message],cta:org.cta},filters:{brands:[...new Set(org.posts.map(p=>p.brand))],platforms:[...new Set(org.posts.map(p=>p.platform))]},analytics:{posts,count:posts.length,opportunities:[...sourceCards(org).filter(p=>p.platform==="Website"),...posts].map(p=>({...p,topic:p.title,source_url:p.url})),questions:[],pillars:[]},drafts:[],jobs:[],token:'demo'};
 }
 function orgResearch(){
  return heading('','Competitor research',esc(org.audience||org.name),button('Export','export')+'<button class="button primary" data-observe>+ Add post</button>')+filters()+comparison()+
@@ -140,7 +140,7 @@ document.addEventListener('click',e=>{
  if('period' in d){weekFocus=weekFocus===+d.period?-1:+d.period;draw()}
  if('network' in d){platform=platform===d.network?'':d.network;weekFocus=-1;load()}
  if(d.write){
- const p=researchSource(d.write)||S.analytics.posts.find(x=>x.id===d.write);if(!p)return;
+ const p=researchSource(d.write)||(org&&sourceCards(org).find(x=>x.id===d.write))||S.analytics.posts.find(x=>x.id===d.write);if(!p)return;
  const existing=S.drafts.find(x=>x.status!=='archived'&&x.research_basis?.post_id===p.id);
  if(existing){openDraft(existing.id);return}
  openModal(modalHead('Write a draft',esc(org?.name||p.brand))+`<form class="org-list" id="quick-write"><a target="_blank" rel="noreferrer" href="${esc(p.url)}">${esc(p.title)} ↗</a><small>${esc(p.brand)} · ${p.views==null?esc(p.platform):num(p.views)+' views'}</small><label>Caption<textarea rows="6" required placeholder="Write your take on this post"></textarea></label><div class="planning-fields"><label>Channel<select>${channelOptions(channels.find(c=>c.toLowerCase()===p.platform.toLowerCase())||'Other')}</select></label><label>Planned date<input type="date"></label></div><button type="submit" class="button primary">Save for review</button></form>`);
