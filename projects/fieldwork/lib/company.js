@@ -5,15 +5,15 @@ function valid(url){
  if(u.protocol!=='https:'||u.port||u.username||u.password||social.test(u.hostname)||!/^([a-z0-9-]+\.)+[a-z]{2,63}$/i.test(u.hostname)||/\.(internal|localhost|local|test|invalid)$/.test(u.hostname))throw Error();
  u.search='';u.hash='';return u
 }
-async function get(url,signal,redirects=2){
+async function get(url,signal,redirects=2,xml=false){
  const u=valid(url),ips=await dns.resolve4(u.hostname);
  if(!ips.length||ips.some(a=>ip.parse(a).range()!=='unicast'))throw Error();
  return new Promise((resolve,reject)=>{
- const req=https.get({hostname:ips[0],servername:u.hostname,path:u.pathname,agent:false,signal,headers:{Host:u.hostname,'User-Agent':'Fieldwork/1.0 (public company research)','Accept':'text/html','Accept-Encoding':'identity'}},res=>{
+ const req=https.get({hostname:ips[0],servername:u.hostname,path:u.pathname,agent:false,signal,headers:{Host:u.hostname,'User-Agent':'Fieldwork/1.0 (public company research)','Accept':xml?'application/rss+xml,application/atom+xml,application/xml,text/xml':'text/html','Accept-Encoding':'identity'}},res=>{
  res.on('error',reject);
  if([301,302,303,307,308].includes(res.statusCode)&&redirects&&res.headers.location){
- try{const next=new URL(res.headers.location,u);res.destroy();resolve(get(next,signal,redirects-1))}catch(e){reject(e)}return}
- if(res.statusCode!==200||!/^text\/html/i.test(res.headers['content-type']||'')){res.destroy();reject(Error());return}
+ try{const next=new URL(res.headers.location,u);res.destroy();resolve(get(next,signal,redirects-1,xml))}catch(e){reject(e)}return}
+ if(res.statusCode!==200||!(xml?/xml/i:/^text\/html/i).test(res.headers['content-type']||'')){res.destroy();reject(Error());return}
  const chunks=[];let size=0;
  res.on('data',x=>{size+=x.length;if(size>2500000){res.destroy();reject(Error());return}chunks.push(x)});
  res.on('end',()=>resolve([u,Buffer.concat(chunks)]))
@@ -41,11 +41,16 @@ function parse([u,body]){
 }
 async function company(input){
  const signal=AbortSignal.timeout(10500);
- const page=parse(await get(input,signal));
- const links=page.links.sort((a,b)=>Number(b.includes('/pricing'))-Number(a.includes('/pricing'))).slice(0,2);
+ const collect=require('./collect');
+ const data=await get(input,signal),page=parse(data),meta=collect.inspect(data,social);
+ const publication=collect.publications(data[0],meta,get,signal).catch(()=>({posts:[],profiles:[]}));
+ page.profiles=[...new Set([...page.profiles,...meta.profiles])];
+ const links=page.links.sort((a,b)=>Number(b.includes('/pricing'))-Number(a.includes('/pricing'))).slice(0,4);
  const extra=await Promise.allSettled(links.map(async url=>parse(await get(url,signal,1))));
  const pages=[page,...extra.filter(x=>x.status==='fulfilled').map(x=>x.value).filter(x=>new URL(x.url).origin===new URL(page.url).origin)].filter(p=>p.headline||p.description);
- if(!pages.length)throw Error();
- return {name:page.name,pages:pages.map(({links,...rest})=>rest),profiles:[...new Set(pages.flatMap(p=>p.profiles))].slice(0,12),at:new Date().toISOString()}
+ const owned=await publication;
+ if(!pages.length&&!owned.posts.length&&!page.profiles.length)throw Error();
+ const profiles=[...new Set([...page.profiles,...pages.flatMap(x=>x.profiles),...owned.profiles])].slice(0,18);
+ return {name:page.name,pages:pages.map(({links,...rest})=>rest),profiles,offers:meta.offers,alternatives:meta.alternatives,articles:owned.posts.map(x=>({...x,brand:page.name})),at:new Date().toISOString()}
 }
 module.exports={company,parse,valid,social};

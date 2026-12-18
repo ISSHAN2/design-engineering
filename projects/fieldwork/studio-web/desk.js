@@ -1,4 +1,4 @@
-let runId=0,report=null,sortSignal='replies',focusWord='';
+let attachTo='',runId=0,report=null,sortSignal='replies',focusWord='';
 function historyKey(){return 'fieldwork-links-'+(org?.id||'personal')}
 function reports(){try{return JSON.parse(localStorage.getItem(historyKey())||'[]')}catch{return []}}
 function desk(){
@@ -8,7 +8,6 @@ function desk(){
  <div class="intro"><h1>Research a company</h1><p>Start with a website, social profile or individual post.</p></div>
  <form id="lookup"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="text" maxlength="500" inputmode="url" aria-label="Website or social link" autocomplete="off" required placeholder="Company website or social link" value="${esc(report?.input||'')}"><button type="submit">Research ↗</button></form>
  <div id="lookup-msg" role="status"></div>
- ${report?'':`<div class="examples">Try <button data-run="https://medium.com">medium.com</button><button data-run="https://buffer.com">buffer.com</button><button data-run="https://bsky.app/profile/bsky.app">Bluesky profile</button></div>`}
  <details class="support"><summary>Supported links</summary>Public websites · Medium feeds · domain links shared on Hacker News · Bluesky and mastodon.social profiles or posts · YouTube and Vimeo video titles · TikTok video captions · X posts when available. Instagram and LinkedIn links found on websites open externally. Public sources may limit access.</details>
  </section>
  ${report?renderReport():`<section class="recent"><h2>${recent.length?'Recent research':'Where to start'}</h2>${recent.length?recent.map((r,i)=>`<button data-recall="${i}"><strong>${esc(r.name||r.posts[0].brand)}</strong><span>${r.pages?r.pages.length+' pages':r.posts.length+' posts'} · ${date(r.at)}</span>↗</button>`).join(''):`<button data-run="https://buffer.com"><strong>Explore a company website</strong><span>Read its offer, pricing and calls to action</span>↗</button><button data-run="https://bsky.app/profile/bsky.app"><strong>Analyze a public feed</strong><span>Find recurring topics and posts that drew replies</span>↗</button>`}</section>`}
@@ -54,29 +53,21 @@ function researchSource(id){
  return {...p,brand:p.brand||report.name,id:'link:'+p.url,platform:p.platform||'Other',title:p.title||p.headline}
 }
 async function lookup(input){
- const stamp=++runId,form=$('#lookup'),msg=$('#lookup-msg');
+ const targetId=attachTo;attachTo='';const stamp=++runId,form=$('#lookup'),msg=$('#lookup-msg');
  if(!form)return;
  form.querySelector('input').value=input;form.classList.add('working');msg.textContent='Reading public sources…';
  try{
  const res=await fetch('/api/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:input}),signal:AbortSignal.timeout(18000)});
  const data=await res.json();if(!res.ok)throw Error(data.error);
  if(stamp!==runId||!form.isConnected)return;
- report={...data,input};if(!recordResearch(report)){msg.textContent='Storage full. Free space to save this research.';return}focusWord='';sortSignal='replies';
- try{localStorage.setItem(historyKey(),JSON.stringify([report,...reports().filter(r=>r.input!==input)].slice(0,8)))}catch{toast('Storage full. Results available for this session only.',true)}
+ const initialPeer=webURL($('#first-peer')?.value.trim()||''),goal=$('#first-goal')?.value;
+ report={...data,input,attachTo:targetId};if(!recordResearch(report)){msg.textContent='Storage full. Free space to save this research.';return}focusWord='';sortSignal='replies';sampleMode=false;readMessage='';
+ if(goal)org.goal=goal;
+ if(initialPeer&&initialPeer!==webURL(input)&&!org.peers?.some(p=>p.input===initialPeer)){org.peers||=[];org.peers.push({input:initialPeer,name:new URL(initialPeer).hostname,posts:[]})}
+ persistOrgs();
+ try{localStorage.setItem(historyKey(),JSON.stringify([report,...reports().filter(r=>r.input!==input)].slice(0,3)))}catch{toast('Storage full. Results available for this session only.',true)}
  sub="overview";dashboardReset();await load();window.scrollTo(0,0);
- const feedUrl=data.profiles?.find(url=>/^https:\/\/(bsky\.app\/profile\/|mastodon\.social\/@)/.test(url));
- if(feedUrl){
- const panel=$('#connected-feed');if(panel)panel.textContent='Checking the linked public feed…';
- const target=report;
- try{
- const response=await fetch('/api/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:feedUrl}),signal:AbortSignal.timeout(12000)});
- const feed=await response.json();
- if(!feed.posts?.length||stamp!==runId||report!==target)return;
- target.feed=feed.posts.sort((a,b)=>b.replies-a.replies);target.feedUrl=feedUrl;
- recordResearch(target);await load(false);if(panel?.isConnected)panel.innerHTML=feedPreview(target);else if(view==='research'&&sub==='overview')draw();
- localStorage.setItem(historyKey(),JSON.stringify([target,...reports().filter(r=>r.input!==input)].slice(0,8)))
- }catch{}finally{if(panel&&!target.feed)panel.textContent='The linked feed was unavailable.'}
- }
+ scan(org);
  }catch(err){msg.textContent=err.message?.includes('public')||err.message?.includes('Try Bluesky')?err.message:'This source did not respond. Try another public link.'}
  finally{form.classList.remove('working')}
 }

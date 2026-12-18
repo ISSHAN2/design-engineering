@@ -4,9 +4,9 @@ function localDay(d=new Date()){
 }
 function sourceCards(o){
  const r=o?.research;
- if(!r)return [];
+ if(!r)return o?.posts?.filter(p=>p.collectedFromLink)||[];
  const pages=(r.pages||[]).map(p=>({id:'link:'+p.url,brand:o.name,url:p.url,title:p.title||p.headline,text:p.description||p.headline||p.title,platform:'Website'}));
- return [...pages,...o.posts.filter(p=>p.collectedFromLink)]
+ return [...o.posts.filter(p=>p.collectedFromLink).sort((a,b)=>(Date.parse(b.published_at)||0)-(Date.parse(a.published_at)||0)),...pages]
 }
 function preparedDraft(o,p,day,channel){
  const text=p.text||p.title||p.url;
@@ -14,7 +14,7 @@ function preparedDraft(o,p,day,channel){
  const body=text.replace(/([a-z])([A-Z][a-z])/g,'$1 $2').replace(/\s+([.,!?])/g,'$1').trim();
  const call=about?'Our story':o.cta?.replace(/\s*(?:->|→|↗)$/,'').trim();
  const lines=[body,p.summary?'“'+p.summary+(p.summary.length>=270?'…':'')+'” — '+p.brand:'',o.message!==text?o.message:'',call?call+' → '+p.url:p.url].filter(Boolean);
- return {id:crypto.randomUUID(),brand:o.name,created_at:new Date().toISOString(),caption:[...new Set(lines)].join('\n\n'),status:'draft_needs_review',mode:'caption',media:[],channel,planned_date:day,research_basis:{post_id:p.id,sources:[p.url],rationale:'Prepared from '+p.brand+' · '+p.platform+'. Verify wording and attribution before posting.'},generation:'Source excerpt · editable',flags:[],daily:true,slot:day};
+ return {id:crypto.randomUUID(),brand:o.name,created_at:new Date().toISOString(),caption:typeof suggestion==='function'?suggestion(o,p):[...new Set(lines)].join('\n\n'),status:'draft_needs_review',mode:'caption',media:[],channel,planned_date:day,research_basis:{post_id:p.id,sources:[p.url],rationale:'Prepared from '+p.brand+' · '+p.platform+'. Verify wording and attribution before posting.'},generation:'Source excerpt · editable',flags:[],daily:true,slot:day};
 }
 function prepareDay(o,data,day=localDay(),index=0){
  const cards=sourceCards(o);if(!cards.length)return;
@@ -29,12 +29,12 @@ function prepareDay(o,data,day=localDay(),index=0){
 function recordResearch(r){
  const home=r.pages?.[0],author=r.posts?.[0];
  const identity=r.workspace||r.domain||(home?new URL(home.url).hostname.replace(/^www\./,''):author.platform+':'+author.brand);
- let target=orgs.find(o=>!o.archived&&(o.identity===identity||r.input&&(o.research?.feedUrl===r.input||o.research?.profiles?.includes(r.input))));
+ let target=(r.attachTo&&orgs.find(o=>o.id===r.attachTo))||orgs.find(o=>!o.archived&&(o.identity===identity||r.input&&(o.research?.feedUrl===r.input||o.research?.profiles?.includes(r.input))));
  const titleName=home?.title?.split(/[:|–—]/)[0].trim();
  const name=(titleName&&titleName.length<45&&identity.split('.')[0]===titleName.toLowerCase().replace(/[^a-z0-9]/g,'')?titleName:r.name||author?.brand||identity).slice(0,70);
  if(!target)target=orgs.find(o=>!o.archived&&!o.identity&&o.name.toLowerCase()===name.toLowerCase());
  if(!target){
- target={id:crypto.randomUUID(),name,posts:[],channel:'LinkedIn',auto:true};
+ target={id:crypto.randomUUID(),name,posts:[],channel:'LinkedIn',auto:true,refresh:true};
  orgs.push(target)
  }
  target.identity||=identity;
@@ -103,7 +103,7 @@ document.addEventListener('click',e=>{
  const day=new Date();while(!workday(org,day)||S.drafts.some(x=>x.slot===localDay(day)||x.planned_date===localDay(day)))day.setDate(day.getDate()+1);
  const draft=prepareDay(org,demoData,localDay(day));if(draft){saveDemo();load().then(()=>openDraft(draft.id))}return
  }
- if('updateCompany' in d){view='research';sub='lookup';report=org.research;draw();lookup(report.input);return}
+ if('updateCompany' in d){scan(org,true);return}
  if(!d.flow)return;
  if(['posts','sources'].includes(d.flow)){$(d.flow==='posts'?'#company-posts':'#company-profiles')?.scrollIntoView({block:'start'});return}
  view=['lookup','overview'].includes(d.flow)?'research':d.flow;

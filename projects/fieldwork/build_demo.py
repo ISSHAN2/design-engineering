@@ -71,6 +71,7 @@ let demoData;const demoCache=new Map();
 function sampleState(key){if(!/^(30|90|180|365)\\|(ExampleInvoice|ExampleLedger|ExampleStock)?\\|(linkedin|youtube|instagram)?$/.test(key))key='90||';if(!demoCache.has(key))demoCache.set(key,fetch('/state-'+key.replaceAll('|','--')+'.json').then(r=>{if(!r.ok)throw Error('Sample data unavailable');return r.json()}).catch(e=>{demoCache.delete(key);throw e}));return demoCache.get(key);}
 function saveDemo(){try{localStorage.setItem(draftKey,JSON.stringify(demoData));}catch(e){toast('Local storage unavailable. Changes last only for this session.',true);}}
 async function request(path,body){
+ if(isNew())return {profile:{brand:'Get started'},drafts:[],jobs:[],analytics:{posts:[]},token:'demo'};
  const base=org?ownState():await sampleState('90||');
  if(!demoData){
   try{demoData=JSON.parse(localStorage.getItem(draftKey)||(!org&&localStorage.getItem('fieldwork-demo-v2')));}catch(e){}
@@ -91,14 +92,14 @@ async function request(path,body){
   demoData.jobs.unshift({id:crypto.randomUUID(),kind:'draft',status:'succeeded',stage:'Sample caption prepared',created_at:created,updated_at:created});saveDemo();return {id};
  }
  if(path==='/api/drafts'&&body){const d=demoData.drafts.find(x=>x.id===body.id);if(!d||d.sending||d.receipt)throw Error('This draft is no longer editable.');if(!['draft_needs_review','approved','archived'].includes(body.status))throw Error('Unsupported draft state');d.caption=String(body.caption||'').slice(0,10000);d.status=body.status;d.channel=body.channel||d.channel||'Unassigned';d.planned_date=body.planned_date??d.planned_date??'';saveDemo();return {ok:true};}
- if(path==='/api/export')return {observations:org?.posts,...structuredClone(base),...(org?{research:org.research}:{}),drafts:structuredClone(demoData.drafts),jobs:structuredClone(demoData.jobs)};
+ if(path==='/api/export')return {competitors:org?.peers,linkedSources:org?.extra,observations:org?.posts,...structuredClone(base),...(org?{research:org.research}:{}),drafts:structuredClone(demoData.drafts),jobs:structuredClone(demoData.jobs)};
  if(path.startsWith('/api/log/'))return {text:'Fictional sample execution. Caption generated deterministically in this browser; no real collection or AI model ran.'};
  throw Error('This action requires the local Fieldwork application.');
 }
 """ + app[end:]
-    app = app.replace('window.FIELDWORK_DEMO=true;', 'window.FIELDWORK_DEMO=true;\n'+(ROOT / 'studio-web/organizations.js').read_text()+'\n'+(ROOT / 'studio-web/desk.js').read_text()+'\n'+(ROOT / 'studio-web/flow.js').read_text()+'\n'+(ROOT / 'studio-web/publish.js').read_text()+'\n'+(ROOT / 'studio-web/dashboard.js').read_text())
+    app = app.replace('window.FIELDWORK_DEMO=true;', 'window.FIELDWORK_DEMO=true;\n'+(ROOT / 'studio-web/organizations.js').read_text()+'\n'+(ROOT / 'studio-web/desk.js').read_text()+'\n'+(ROOT / 'studio-web/flow.js').read_text()+'\n'+(ROOT / 'studio-web/publish.js').read_text()+'\n'+(ROOT / 'studio-web/dashboard.js').read_text()+'\n'+(ROOT / 'studio-web/insights.js').read_text()+'\n'+(ROOT / 'studio-web/editor.js').read_text())
     (DEMO / 'app.js').write_text(app, encoding='utf-8')
-    (DEMO / 'style.css').write_text('\n'.join((ROOT / 'studio-web' / name).read_text() for name in ('style.css','product.css')), encoding='utf-8')
+    (DEMO / 'style.css').write_text('\n'.join((ROOT / 'studio-web' / name).read_text() for name in ('style.css','product.css','studio.css')), encoding='utf-8')
 
 if __name__ == '__main__':
     build()

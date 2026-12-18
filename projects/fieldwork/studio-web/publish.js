@@ -13,7 +13,7 @@ function connectDialog(after){
  const c=connected();
  openModal(modalHead('Social accounts',esc(org.name))+`<div class="link-manager">
  ${c?`<strong>Connected to ${esc(c.account.name)}</strong><button class="button primary" data-insights-account>Channel performance</button><button class="button" id="disconnect">Disconnect this tab</button>`:''}
- <p>Connect your social profiles in <a href="https://publish.buffer.com/" target="_blank" rel="noreferrer">Buffer</a>. In Settings → API, create a key with access to your channels and posts.</p>
+ <p>Connect your social profiles in <a href="https://publish.buffer.com/" target="_blank" rel="noreferrer">Buffer</a>. In Settings → API, create a key with access to your channels and posts, plus assets:write for media.</p>
  <p class="hint">The key can access all your Buffer organizations. This tab sends it through Fieldwork’s server to Buffer for each request. It is discarded on reload or disconnect.</p>
  <label>Buffer API key<input type="password" id="buffer-key" autocomplete="off" spellcheck="false"></label><button class="button primary" id="authorize">Find organizations</button>
  <div id="account-choice"></div><p id="connect-msg" role="status"></p></div>`);
@@ -44,21 +44,22 @@ function connectDialog(after){
 }
 function channelPanel(){
  const c=connected();
- return `<section class="channels-panel"><div><h2>Social accounts</h2><p>${c?esc(c.account.name)+' · '+c.channels.map(x=>esc(x.name)+' ('+esc(x.service)+')').join(', '):'Connect Buffer to publish or schedule approved text posts.'}</p></div>${c?'<button class="button primary" data-insights-account>Channel performance</button>':''}<button class="button" data-connect>${c?'Manage accounts':'Connect accounts'}</button></section>`
+ return `<section class="channels-panel"><div><h2>Social accounts</h2><p>${c?esc(c.account.name)+' · '+c.channels.map(x=>esc(x.name)+' ('+esc(x.service)+')').join(', '):'Optional · Connect Buffer to schedule or publish a finished post.'}</p></div>${c?'<button class="button primary" data-insights-account>Channel performance</button>':''}<button class="button" data-connect>${c?'Manage accounts':'Connect accounts'}</button></section>`
 }
 function delivery(id){
  const d=demoData.drafts.find(x=>x.id===id);
  if(!d||d.status!=='approved'||d.receipt||!d.caption.trim())return;
  const c=connected();if(!c)return connectDialog(id);
- const choices=c.channels.filter(x=>/^(twitter|linkedin|facebook|threads|bluesky|mastodon)$/i.test(x.service));
+ const choices=c.channels.filter(x=>/^(twitter|linkedin|facebook|threads|bluesky|mastodon)$/i.test(x.service)||(d.attachment&&x.service==='instagram'));
  const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
  openModal(modalHead('Publish with Buffer',esc(org.name))+`<div class="link-manager">
- <label>Destination<select id="destination"><option value="">Select a text channel</option>${choices.map((x,i)=>`<option value="${i}">${esc(x.service)} · ${esc(x.name)}</option>`).join('')}</select></label>
- <p class="hint">Media-only channels are excluded. Buffer may require additional permissions.</p>
- <div class="post-preview">${esc(d.caption)}</div>
+ <label>Destination<select id="destination"><option value="">Choose an account</option>${choices.map((x,i)=>`<option value="${i}">${esc(x.service)} · ${esc(x.name)}</option>`).join('')}</select></label>
+ <p class="hint">${d.attachment?'Confirmation uploads '+esc(d.attachment.name)+' to Buffer with this caption.':'Text-only post. Add media to use Instagram.'} Each network has its own requirements.</p>
+ <div class="post-preview">${esc(d.caption)}</div><div id="delivery-media"></div>
  <label>Delivery<select id="send-mode"><option value="schedule">Schedule</option><option value="now">Publish now</option></select></label>
  <label id="time-box">Local date and time · ${esc(zone)}<input id="send-time" type="datetime-local" value="${esc(d.planned_date||localDay())}T${esc(org.postTime||'10:00')}"></label>
  <button id="send-review" class="button primary">Review delivery</button><div id="delivery-review" role="status"></div></div>`);
+ if(d.attachment){const el=$('#delivery-media');mediaStore(d.attachment.key).then(blob=>{if(blob&&el.isConnected)placeMedia(el,blob)}).catch(()=>{});$('#modal').addEventListener('close',cleanRefs,{once:true})}
  const mode=$('#send-mode'),dest=$('#destination'),time=$('#send-time'),panel=$('#delivery-review'),review=$('#send-review');
  for(const el of [mode,dest,time])el.oninput=()=>{panel.replaceChildren();$('#time-box').hidden=mode.value==='now'};
  review.onclick=()=>{
@@ -73,7 +74,9 @@ function delivery(id){
  const controls=[mode,dest,time,review,$('#confirm-delivery')];controls.forEach(x=>x.disabled=true);
  panel.textContent='Waiting for Buffer…';
  try{
- const result=await bufferCall(c.key,{action,channel:ch.id,text:caption,time:at,confirmed:true});
+ const asset=await sendAttachment(c,d,panel);
+ if(d.attachment&&!asset||c!==connected())throw Error('Delivery interrupted.');
+ const result=await bufferCall(c.key,{action,channel:ch.id,text:caption,time:at,confirmed:true,asset});
  const post=result.createPost?.post;
  if(!post?.id||!['sent','scheduled','needs_approval','sending','draft'].includes(post.status))throw Error('Delivery unconfirmed. Check Buffer before retrying.');
  d.receipt={id:post.id,service:ch.service,account:ch.name,status:post.status,at:post.dueAt||at,requestedAt:new Date().toISOString()};
@@ -90,16 +93,16 @@ function receipt(d){
 }
 function managePost(d){
  if(d.receipt)return receipt(d)+'<a href="https://publish.buffer.com/" rel="noreferrer" target="_blank">Manage in Buffer ↗</a>';
- if(d.status==='approved')return `<button class="button primary small" data-deliver="${esc(d.id)}">Publish or schedule</button><button class="button small" data-return="${esc(d.id)}">Return to review</button>`;
+ if(d.status==='approved')return `<button class="button primary small" data-deliver="${esc(d.id)}">Publish or schedule</button><button class="button small" data-draft="${esc(d.id)}">View & edit</button>`;
  if(d.status==='draft_needs_review')return `<button class="button small" data-draft="${esc(d.id)}">Review draft</button>`;
  return `<button class="button small" data-return="${esc(d.id)}">Restore</button>`
 }
 function workflowRows(drafts){
  if(draftLayout==='calendar')return calendarView(drafts);
- const row=d=>`<article class="editor-row"><div><small>${esc(d.channel)} · ${esc(d.planned_date||'No date')}</small><h3>${esc(d.caption.split('\n')[0].slice(0,120))}</h3>${d.research_basis?.sources?.[0]?articleLink(d.research_basis.sources[0],'Source'):''}</div><span class="state-label">${d.receipt?'Sent to Buffer':d.status==='approved'?'Approved':d.status==='archived'?'Archived':'Needs review'}</span><div class="actions">${managePost(d)}</div></article>`;
+ const row=d=>`<article class="editor-row">${d.attachment?`<button class="tiny-thumb" data-draft="${esc(d.id)}" data-editor-thumb="${esc(d.attachment.key)}" aria-label="Preview media"></button>`:''}<div><small>${esc(d.channel)} · ${esc(d.planned_date||'No date')}</small><h3>${esc(d.caption.split('\n')[0].slice(0,120))}</h3>${d.research_basis?.sources?.[0]?articleLink(d.research_basis.sources[0],'Source'):''}</div><span class="state-label">${d.receipt?'Sent to Buffer':d.status==='approved'?'Ready':d.status==='archived'?'Archived':'Needs review'}</span><div class="actions">${managePost(d)}</div></article>`;
  if(!drafts.length)return '<p class="hint">No matching drafts.</p>';
  if(draftLayout==='list')return drafts.map(row).join('');
- return [['draft_needs_review','Needs review'],['approved','Approved'],['delivery','Sent to Buffer'],...(showArchived?[['archived','Archived']]:[])].map(([id,label])=>{
+ return [['draft_needs_review','Needs review'],['approved','Ready'],['delivery','Sent to Buffer'],...(showArchived?[['archived','Archived']]:[])].map(([id,label])=>{
  const list=drafts.filter(d=>(d.receipt?'delivery':d.status)===id);
  return `<section class="pipeline-lane"><header><h3>${label}</h3><span>${list.length}</span></header>${list.map(row).join('')||'<p class="hint">No items</p>'}</section>`
  }).join('')

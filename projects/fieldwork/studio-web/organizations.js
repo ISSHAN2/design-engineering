@@ -4,6 +4,7 @@ const activeId=location.hash.startsWith('#org-')?location.hash.slice(5):sessionS
 let org=orgs.find(o=>o.id===activeId&&!o.archived);
 let draftKey=org?'fw-drafts-'+org.id:'fieldwork-demo-v3';
 function switchOrg(id){
+ sampleMode=id==='';reading=null;readMessage='';compareNetwork='';
  sessionStorage.setItem('fw-active',id);localStorage.setItem('fw-last-workspace',id);
  history.replaceState(null,'',location.pathname);
  org=orgs.find(x=>x.id===id&&!x.archived);
@@ -13,7 +14,7 @@ function switchOrg(id){
  draftFilter='all';calendarOffset=0;S=null;
  $('#modal').close();$('#page').replaceChildren();
  for(const key of Object.keys(formMemory))delete formMemory[key];
- window.scrollTo(0,0);load();
+ window.scrollTo(0,0);load().then(watch);
 }
 function persistOrgs(){
  try{localStorage.setItem(orgKey,JSON.stringify(orgs));return true}
@@ -31,6 +32,7 @@ function orgEditor(id){
  const o=orgs.find(x=>x.id===id);
  openModal(modalHead(o?'Edit organization':'Add organization')+`<form class="org-list" id="org-edit">
  <label>Organization name<input required maxlength="70" name="name" value="${esc(o?.name)}"></label>
+ <label>Editorial goal<select name="goal">${['Explain the product','Start a discussion','Drive site visits'].map(g=>`<option ${o?.goal===g?'selected':''}>${g}</option>`).join('')}</select></label>
  <label>Audience<input name="audience" maxlength="160" value="${esc(o?.audience)}" placeholder="Who are you writing for?"></label>
  <label>Approved message<textarea name="message" maxlength="500" placeholder="A product benefit you can substantiate">${esc(o?.message)}</textarea></label>
  <label>Call to action<input name="cta" maxlength="200" value="${esc(o?.cta)}"></label>
@@ -39,7 +41,7 @@ function orgEditor(id){
   e.preventDefault();e.stopPropagation();
   const fields=Object.fromEntries(new FormData(e.target));fields.name=fields.name.trim();
   if(!fields.name||[...orgs,{name:'ExampleInvoice',id:'sample'}].some(x=>x.id!==id&&x.name.toLowerCase()===fields.name.toLowerCase()))return toast('Enter a unique organization name.',true);
-  const next=o||{id:crypto.randomUUID(),posts:[]};
+  const next=o||{id:crypto.randomUUID(),posts:[],refresh:true,auto:true};
   Object.assign(next,fields);if(!o)orgs.push(next);
   if(persistOrgs())switchOrg(next.archived?org?.id||'':next.id);
  };
@@ -143,7 +145,7 @@ document.addEventListener('click',e=>{
  if(d.write){
  const p=researchSource(d.write)||(org&&sourceCards(org).find(x=>x.id===d.write))||org?.posts.find(x=>x.id===d.write)||S.analytics.posts.find(x=>x.id===d.write);if(!p)return;
  const existing=S.drafts.find(x=>x.status!=='archived'&&x.research_basis?.post_id===p.id);
- if(existing){openDraft(existing.id);return}
+ if(existing){openDraft(existing.id);return}if(org){composePost(null,p);return}
  openModal(modalHead('Write a draft',esc(org?.name||p.brand))+`<form class="org-list" id="quick-write"><a target="_blank" rel="noreferrer" href="${esc(p.url)}">${esc(p.title)} ↗</a><small>${esc(p.brand)} · ${p.views==null?esc(p.platform):num(p.views)+' views'}</small><label>Caption<textarea rows="6" required placeholder="Write your take on this post"></textarea></label><div class="planning-fields"><label>Channel<select>${channelOptions(channels.find(c=>c.toLowerCase()===p.platform.toLowerCase())||'Other')}</select></label><label>Planned date<input type="date"></label></div><button type="submit" class="button primary">Save for review</button></form>`);
  const f=$('#quick-write');
  if(org&&String(p.id).startsWith('link:')){

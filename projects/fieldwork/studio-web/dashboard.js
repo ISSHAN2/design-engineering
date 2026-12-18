@@ -53,6 +53,12 @@ function setupWorkspace(){
  document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'&&!$('#modal').open){e.preventDefault();$('#global-search input').focus()}})
 }
 function syncWorkspace(){
+ document.body.classList.toggle('first-run',isNew());
+ if(isNew()){
+ $('#breadcrumb').textContent='New workspace';$('.workspace small').textContent='Manage organizations';$('.org-switch').textContent='Organizations';$('#side-plan').replaceChildren();return
+ }
+ document.querySelectorAll('[data-editor-thumb]').forEach(loadThumb);
+ 
  const overview=view==='research'&&sub==='overview',compare=view==='research'&&sub==='compare';
  for(const el of document.querySelectorAll('.sidebar .nav')){
  const active=el.dataset.flow?overview:'compare'in el.dataset?compare:el.dataset.view===view&&!overview&&!compare;
@@ -71,7 +77,14 @@ function syncWorkspace(){
  $('#draft-filter').insertAdjacentHTML('beforeend','<option value="delivery">Sent to Buffer</option>');$('#draft-filter').value=draftFilter;
  $('#page .studio-summary button:last-child').outerHTML=`<button data-pipeline-filter="delivery"><strong>${active.filter(d=>d.receipt).length}</strong><span>Sent to Buffer</span></button>`;
  for(const b of document.querySelectorAll('[data-pipeline-filter]'))b.setAttribute('aria-pressed',b.dataset.pipelineFilter===draftFilter);
- if(!S.jobs.length)$('#studio-jobs').hidden=true
+ if(!S.jobs.length)$('#studio-jobs').hidden=true;
+ $('#page .heading').insertAdjacentHTML('afterend',creativeGuide());
+ $('#page .heading p').textContent='Create a post, preview it and mark it ready. Publishing is optional.';
+ $('#page .pipeline-toolbar .hint').textContent='List, board and calendar show the same posts. Open any draft to edit it.';
+ $('#page .studio-summary [data-pipeline-filter=approved] span').textContent='Ready';
+ $('#draft-filter option[value=approved]').textContent='Ready';
+ $('#page .heading [data-action=toggle-compose]').textContent='+ Create post';
+ 
  }
 }
 function sampleSettings(){return heading('','Sample workspace','Fictional data for exploring Fieldwork.','<button class="button primary" data-org-menu>Manage organizations</button>')+channelPanel()+card('Start your own workspace','Enter your company website or social link.','<button class="button" data-view="research">Research a company</button>')}
@@ -98,9 +111,8 @@ function metricsData(){
  const hasEngagement=posts.some(x=>[x.likes,x.reposts,replies(x),x.views].some(Number.isFinite));
  const count=()=>1,metrics=[['Posts',count,'post'],['Views',p=>p.views,'views'],['Likes',p=>p.likes,'heart'],['Replies',replies,'chat']];
  if(hasEngagement&&!posts.some(x=>Number.isFinite(x.views)))metrics[1]=['Reposts',p=>p.reposts,'link'];
- if(!hasEngagement&&shares.length)metrics.splice(0,4,['Published items',count,'post'],['HN submissions',p=>p.hn?1:null,'link'],['HN points',p=>p.points,'heart'],['HN comments',p=>p.hn?p.comments:null,'chat']);
- else if(!hasEngagement)metrics.splice(0,4,['Published items',count,'post'],['Pages',count,'views',pages],['Social links',count,'link',r.profiles||[]],['To review',count,'edit',S.drafts.filter(d=>d.status==='draft_needs_review')]);
- const rows=posts.concat(shares);
+ if(!hasEngagement)metrics.splice(0,4,['Published items',count,'post'],['Pages',count,'views',pages],['Social links',count,'link',allProfiles()],['To review',count,'edit',S.drafts.filter(d=>d.status==='draft_needs_review')]);
+ const rows=posts;
  const span=org?Math.min(days,Math.max(12,Math.ceil(Math.max(0,...rows.map(x=>(now-Date.parse(x.published_at))/dayMs).filter(Number.isFinite))))):days;
  const origin=now-span*dayMs,buckets=Array.from({length:12},()=>[]);
  for(const x of rows){
@@ -143,7 +155,7 @@ function series(data){
  return `<button class="fw-bar" data-bucket="${i}" aria-label="${dateLabel(i)}, ${sums[i]} ${metric}" aria-pressed="${dash.range===i}">${row.map((n,j)=>n?`<i style="height:${100*n/max}%;background:${colors[j]}"></i>`:'').join('')}<small>${label(i)}</small><span class="bar-tip"><b>${dateLabel(i)}</b>${detail}</span></button>`
  }).join('');
  const path=sums.map((n,i)=>(i?'L':'M')+(i*10+5)+' '+(100-100*n/max)).join(' ');
- return `<section class="fw-box graph"><header><h2>${glyph('chart')}${metric==='Activity'?(data.shares.length?'Posts & domain shares':'Publishing activity'):metric+' by post date'}</h2><select id="chart-type" aria-label="Chart metric">${allowed.map(([k])=>`<option ${k===metric?'selected':''}>${k}</option>`).join('')}</select></header>
+ return `<section class="fw-box graph"><header><h2>${glyph('chart')}${metric==='Activity'?('Publishing activity'):metric+' by post date'}</h2><select id="chart-type" aria-label="Chart metric">${allowed.map(([k])=>`<option ${k===metric?'selected':''}>${k}</option>`).join('')}</select></header>
  <div class="legend">${span<days?`<small>Latest ${span} days with coverage</small>`:''}${nets.map((n,i)=>`<button data-net="${esc(n)}" aria-pressed="${dash.network===n}"><i style="background:${colors[i]}"></i>${esc(prettyNet(n))}</button>`).join('')}</div>
  ${buckets.flat().length?`<div class="plot ${metric==='Activity'?'':'line-plot'}">${[0,1,2,3,4].map(i=>`<span style="bottom:${25*i}%"><small>${num(step*i)}</small></span>`).join('')}${metric==='Activity'?'':`<svg viewBox="0 0 120 100" preserveAspectRatio="none"><defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#3567ef" stop-opacity=".22"/><stop offset="1" stop-color="#3567ef" stop-opacity=".02"/></linearGradient></defs><path fill="url(#area)" d="${path}L115 100H5Z"/><path fill="none" stroke="#3567ef" stroke-width="2.5" vector-effect="non-scaling-stroke" d="${path}"/></svg>`}${bars}</div>`:`<div class="no-series">${rows.length?'No publication dates in this sample.':'No dated posts found in this period.'}<button class="button" data-bulk>Import post data</button></div>`}
  </section>`
@@ -190,16 +202,17 @@ function analyticsBoard(){
  ${r.input?`<button class="button" title="Refresh research" aria-label="Refresh research" data-update-company>${glyph('refresh')}</button><button class="button primary" data-report>View research ${glyph('arrow')}</button>`:`<button class="button primary" data-view="research">${glyph('find')}New research</button>`}
  </div></div>
  ${filters.length?`<button class="quiet" data-clear>Clear filters · ${esc(filters.join(' · '))} ×</button>`:''}
+ ${org?`<div class="check-strip"><span role="status" data-read-status>${esc(readMessage||(org.lastCheck?'Last checked '+new Date(org.lastCheck).toLocaleString():'Review your data sources'))}</span><button class="quiet" data-sources>Manage tracking ${glyph('arrow')}</button></div>${companyInsight(data)}`:''}
  <div class="metric-grid">${numberTiles(data)}</div>
  <div class="dash-grid">${series(data)}${mixPanel(data)}</div>
- ${r.mediumFeed||shares.length?`<p class="scope">${r.mediumFeed?articleLink(r.mediumFeed,'Medium RSS')+' · '+(r.articles?.length||0)+' articles retrieved. Private reads and views require author data. ':''}${shares.length?'Hacker News shows up to 30 recent links across '+esc(r.domain)+' including third-party authors. Points and comments belong to those threads.':''}</p>`:''}
- <div class="dash-grid detail-grid"><div class="fw-box sources-table" id="source-table"><header><h2>${glyph('post')}Content & sources</h2><div class="actions"><input id="source-find" aria-label="Search sources" type="search" value="${esc(dash.find)}" placeholder="Search sources"><select aria-label="Sort sources" id="source-sort"><option value="">Newest</option><option value="responses" ${dash.sort==='responses'?'selected':''}>Most replies</option><option value="views" ${dash.sort==='views'?'selected':''}>Most views</option></select></div></header>
+ ${r.mediumFeed?`<small>${articleLink(r.mediumFeed,'Medium RSS')} · ${r.articles?.length||0} articles. Reads and private views require author data.</small>`:''}
+  <div class="dash-grid detail-grid"><div class="fw-box sources-table" id="source-table"><header><h2>${glyph('post')}Content & sources</h2><div class="actions"><input id="source-find" aria-label="Search sources" type="search" value="${esc(dash.find)}" placeholder="Search sources"><select aria-label="Sort sources" id="source-sort"><option value="">Newest</option><option value="responses" ${dash.sort==='responses'?'selected':''}>Most replies</option><option value="views" ${dash.sort==='views'?'selected':''}>Most views</option></select></div></header>
  ${filters.length?`<button data-clear class="quiet">${esc(filters.join(' · '))} ×</button>`:''}
- <div class="list-header"><span>Source</span><span>${shares.length?'Views / pts':'Views'}</span><span>Replies</span><span>Action</span></div>
+ <div class="list-header"><span>Source</span><span>Views</span><span>Replies</span><span>Action</span></div>
  <div id="source-rows">${tableRows(data)}</div></div>
  <div class="dash-rail">${planStrip(7)}<section class="fw-box upcoming"><header><h2>${glyph('edit')}Needs review</h2><button class="quiet" data-flow="studio">Studio ${glyph('arrow')}</button></header>${pending.slice(0,2).map(queueLine).join('')||'<p>All caught up.</p>'}</section>
  ${top||topics.size?`<section class="fw-box highlight"><h2>${top?'Most replies':'Article topics'}</h2>${top?`<button data-write="${esc(top.id)}">${esc(top.title)}<strong>${num(top.replies??top.comments)} replies ${glyph('arrow')}</strong></button>`:''}${[...topics].sort((a,b)=>b[1]-a[1]).slice(0,4).map(([t,n])=>`<button data-topic="${esc(t)}">${esc(t)} · ${n}</button>`).join('')}</section>`:''}</div></div>
- ${org?`<section class="fw-box brief"><header><h2>${glyph('link')}Company brief</h2><button class="quiet" data-edit-org="${org.id}">Edit brief</button></header><p>${esc(org.message||r.pages?.[0]?.description||r.pages?.[0]?.headline||'Add a company message to guide future drafts.')}</p>${(r.profiles||[]).map(u=>articleLink(u,new URL(u).hostname.replace(/^www\./,''))).join(' · ')}${r.discussionStatus==='rejected'?'<small>Hacker News was unavailable during this search.</small>':''}</section>${channelPanel()}`:''}
+ ${org?discussionBlock(shares)+channelPanel():''}
  </div>`
 }
 function filterRows(){
@@ -214,17 +227,17 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const d=b.dataset;
- if('compare' in d){view='research';sub='compare';draw();window.scrollTo(0,0);return}
- if('report' in d){view='research';sub='lookup';report=org?.research||null;delete formMemory.lookup;draw();window.scrollTo(0,0);return}
+ if('compare' in d){brand=platform='';dashboardReset();view='research';sub='compare';draw();window.scrollTo(0,0);return}
+ if('report' in d){if(org&&!org.research)return sourceManager();view='research';sub='lookup';report=org?.research||null;delete formMemory.lookup;draw();window.scrollTo(0,0);return}
  if('calendar' in d){draftLayout='calendar';calendarOffset=0;draftFilter='all';draftQuery='';view='studio';draw();$('#draft-results').scrollIntoView({block:'center'});return}
  if('slot' in d){
  const list=S.drafts.filter(x=>x.planned_date===d.slot&&x.status!=='archived');
  openModal(modalHead(date(d.slot+'T12:00:00'),'Editorial plan')+list.map(x=>`<button class="queue-line" data-draft="${x.id}">${esc(x.caption.slice(0,100))}</button>`).join('')+'<button class="button primary" id="fill-slot">New draft for this day</button>');
- $('#fill-slot').onclick=()=>{$('#modal').close();view='studio';composeOpen=true;draw();$('#compose [name=planned_date]').value=d.slot;$('#topic').focus()};return
+ $('#fill-slot').onclick=()=>{$('#modal').close();if(org)return composePost(null,null,'',d.slot);view='studio';composeOpen=true;draw();$('#compose [name=planned_date]').value=d.slot;$('#topic').focus()};return
  }
  if('stat' in d){
  const [label,,,fixed]=metricsData().metrics[+d.stat];
- if(fixed){if(+d.stat===3){view='studio';draw()}else $('[data-report]')?.click();return}
+ if(fixed){if(+d.stat===2||!org.research)sourceManager();else if(+d.stat===3){view='studio';draw()}else $('[data-report]')?.click();return}
  dash.metric=+d.stat===0?'Activity':label;draw();($('.graph')||$('.coverage-panel'))?.scrollIntoView({block:'nearest'});return
  }
  if('expand' in d){dash.limit+=12;filterRows();return}

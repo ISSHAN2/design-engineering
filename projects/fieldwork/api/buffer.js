@@ -7,8 +7,10 @@ function operation(b){
  if(b.action==='performance')return '{posts(input:{organizationId:'+id(b.organization)+',filter:{status:[sent],channelIds:['+id(b.channel)+']},sort:[{field:createdAt,direction:desc}]}){edges{node{id text sentAt metricsUpdatedAt metrics{type value}}}}}';
  if(!['now','schedule'].includes(b.action)||b.confirmed!==true||typeof b.text!=='string'||!b.text.trim()||b.text.length>10000)throw Error();
  if(b.action==='schedule'&&!(Date.parse(b.time)>Date.now()+60000))throw Error();
+ if(b.asset&&!['image','video'].includes(b.asset.type))throw Error();
+ const media=b.asset?',assets:[{'+b.asset.type+':{id:'+id(b.asset.id)+'}}]':'';
  const mode=b.action==='now'?'shareNow':'customScheduled,dueAt:'+literal(new Date(b.time).toISOString());
- return 'mutation {createPost(input:{channelId:'+id(b.channel)+',text:'+literal(b.text)+',schedulingType:automatic,mode:'+mode+'}){... on PostActionSuccess{post{id status dueAt}} ... on MutationError{message}}}';
+ return 'mutation {createPost(input:{channelId:'+id(b.channel)+',text:'+literal(b.text)+',schedulingType:automatic,mode:'+mode+media+'}){... on PostActionSuccess{post{id status dueAt}} ... on MutationError{message}}}';
 }
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');

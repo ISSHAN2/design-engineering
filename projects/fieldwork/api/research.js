@@ -11,6 +11,7 @@ function parseLink(input){
  const h=u.hostname.replace(/^(www|m|mobile)\./,''),p=u.pathname.split('/').filter(Boolean);
  if(h==='bsky.app'&&p[0]==='profile'&&/^[a-z0-9.-]+$|^did:plc:[a-z0-9]+$/i.test(p[1]||'')&&(p.length===2||(p.length===4&&p[2]==='post'&&/^[a-z0-9]+$/i.test(p[3]))))return ['Bluesky',p[1],p[3]];
  if(['youtube.com','youtu.be'].includes(h)){
+ if(h==='youtube.com'&&(/^@[\w.-]+$/.test(p[0])||['channel','user','c'].includes(p[0])&&/^[\w.-]+$/.test(p[1])))return ['YouTube channel','https://www.youtube.com/'+p.slice(0,p[0].startsWith('@')?1:2).join('/')];
  const id=h==='youtu.be'?p[0]:p[0]==='watch'?u.searchParams.get('v'):['shorts','embed','live'].includes(p[0])?p[1]:'';
  if(/^[\w-]{11}$/.test(id||''))return ['YouTube','https://www.youtube.com/watch?v='+id]
  }
@@ -20,6 +21,7 @@ function parseLink(input){
  if(['x.com','twitter.com'].includes(h)&&/^\w+$/.test(p[0])&&p[1]==='status'&&/^\d+$/.test(p[2]))return ['X','https://twitter.com/'+p[0]+'/status/'+p[2]];
 }
 async function research([platform,key,post]){
+ if(platform==='YouTube channel')return require('../lib/collect').youtube(key);
  if(platform==='Bluesky'){
  const actor=encodeURIComponent(key);
  let items;
@@ -60,7 +62,7 @@ module.exports=async(req,res)=>{
  const {social,company}=require('../lib/company');
  try{
  const u=new URL(/^https?:\/\//i.test(input)?input:'https://'+input);
- if(!social.test(u.hostname)){
+ if(!social.test(u.hostname)&&!u.username&&!u.password&&!u.port&&/^https?:$/.test(u.protocol)&&/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname)){
  u.protocol='https:';
  res.setHeader('Cache-Control','no-store');
  return res.json(await require('../lib/signals').investigate(u,company));

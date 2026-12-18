@@ -48,8 +48,8 @@ async function investigate(u,company){
  if(!site.value&&!articles.length&&!discussions.length)throw Error();
  const result=site.value||{name:host,pages:[],profiles:[],at:new Date().toISOString()};
  result.domain=host;result.discussions=discussions;result.discussionStatus=mentions.status;
- result.articles=articles;result.mediumFeed=feedFor(u);
- if(result.mediumFeed)result.name=result.mediumFeed==='https://medium.com/feed/blog'?'Medium':articles[0]?.brand||host;
+ result.articles=articles.length?articles:result.articles||[];result.mediumFeed=feedFor(u);
+ if(result.mediumFeed)result.name=articles[0]?.brand?.replace(/ - Medium$/,'')||result.name;
  if(mediumHost(host))result.workspace=feedFor(u)||u.href;
  return result
 }
