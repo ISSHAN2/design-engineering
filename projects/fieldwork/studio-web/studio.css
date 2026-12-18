@@ -99,3 +99,8 @@
 .browser-app .post-builder input[type=date]{padding-left:6px;font-size:12px}
 .browser-app .post-footer{gap:5px}.browser-app .post-footer button{font-size:12px;padding:8px}
 }
+.tests-panel>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:24px;margin:15px 0}
+.tests-panel article{border-top:1px solid var(--line);padding-top:15px}
+.tests-panel p{margin:7px 0;font-size:13px;color:#424e67}
+.tests-panel h3{font-size:14px}.tests-panel a{color:var(--green)}
+.tests-panel>header,.tests-panel article header{flex-wrap:wrap}

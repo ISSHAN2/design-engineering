@@ -20,7 +20,8 @@ function candidates(entities,domain){
  if(other.evidence===own.evidence||other.domain===domain)continue;
  const shares=k=>other[k].some(id=>own[k].includes(id));
  if(!shares('industry')&&!shares('product'))continue;
- unique.set(other.domain,{name:other.name,url:'https://'+other.domain,source:other.evidence,basis:own.evidence,reason:shares('product')?'Shared product category':'Shared industry',score:Number(shares('country'))+2*Number(shares('product'))})
+ if(unique.has(other.evidence))continue;
+ unique.set(other.evidence,{name:other.name,url:'https://'+other.domain,source:other.evidence,basis:own.evidence,reason:shares('product')?'Shared product category':'Shared industry',score:Number(shares('country'))+2*Number(shares('product'))})
  }
  return [...unique.values()].sort((a,b)=>b.score-a.score).slice(0,5)
 }

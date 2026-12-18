@@ -1,5 +1,5 @@
 # Run Fieldwork locally, including ComfyUI
-The public demo is a browser-local fictional workspace. The repo contains the standard-library Python studio and sanitized image/video API prompt graphs. It does not contain model weights, a ComfyUI installation, private runs, or third-party custom-node code.
+The hosted workspace supports public research, local attachments, title graphics and short title videos. You can also try the fictional sample. This guide covers the separate Python studio for generative rendering. The repo contains the standard-library Python studio and sanitized image/video API prompt graphs. It does not contain model weights, a ComfyUI installation, private runs, or third-party custom-node code.
 
 ## Quick start
 

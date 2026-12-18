@@ -24,7 +24,7 @@ function renderReport(){
  ${r.articles?.length?`<section class="research-list"><h2>Latest articles</h2>${r.articles.map(p=>`<article><small>${date(p.published_at)} · ${esc(p.topics.join(' · '))}</small><h3>${articleLink(p.url,p.title)}</h3><p>${esc(p.summary)}</p><button data-write="${esc('link:'+p.url)}">Draft from article ↗</button></article>`).join('')}</section>`:''}
  ${r.discussions?.length?`<section class="research-list"><h2>Most discussed domain links</h2><p>Hacker News submissions can include independent writers.</p>${[...r.discussions].sort((a,b)=>b.comments-a.comments).slice(0,5).map(p=>`<article>${articleLink(p.thread,p.title)}<p>${num(p.comments)} comments · ${num(p.points)} points</p></article>`).join('')}</section>`:''}
  <section class="research-list">${r.pages.length?'<h2>Company pages</h2>':''}${r.pages.map((p,i)=>`<article><h3>${articleLink(p.url,p.title||p.headline||p.url)}</h3><p>${esc(p.description||p.headline)}</p><details><summary>Headings and actions</summary>${[...p.headings,...p.actions].map(x=>'<p>'+esc(x)+'</p>').join('')}</details><button data-write="page-${i}">Write from this page ↗</button></article>`).join('')}</section>
- ${r.profiles.length?`<section class="recent"><h2>Social links found</h2>${r.profiles.map(url=>`<div class="profile-line">${articleLink(url,new URL(url).hostname+new URL(url).pathname)}${/^(bsky\.app\/profile\/|mastodon\.social\/@)/.test(url.slice(8))?`<button data-run="${esc(url)}">Analyze feed</button>`:''}</div>`).join('')}</section>`:''}`
+ ${allProfiles().length?`<section class="recent"><h2>Social links found</h2>${allProfiles().map(url=>`<div class="profile-line">${articleLink(url,new URL(url).hostname+new URL(url).pathname)}${/^(bsky\.app\/profile\/|mastodon\.social\/@)/.test(url.slice(8))?`<button data-run="${esc(url)}">Analyze feed</button>`:''}</div>`).join('')}</section>`:''}`
  }
  const posts=r.posts,measured=posts.some(p=>Number.isFinite(p.replies)),terms=new Map();
  for(const p of posts)for(const word of new Set(p.text.toLowerCase().replace(/https?:\/\/\S+/g,'').match(/[\p{L}]{4,}/gu)||[])){
@@ -55,7 +55,8 @@ function researchSource(id){
 async function lookup(input){
  const targetId=attachTo;attachTo='';const stamp=++runId,form=$('#lookup'),msg=$('#lookup-msg');
  if(!form)return;
- form.querySelector('input').value=input;form.classList.add('working');msg.textContent='Reading public sources…';
+ form.querySelector('input').value=input;form.classList.add('working');msg.textContent='Reading the website and looking for social profiles…';
+ const hint=setTimeout(()=>{if(stamp===runId&&form.isConnected)msg.textContent='Checking publications and public discussions. Some sites take a few more seconds…'},4500);
  try{
  const res=await fetch('/api/research',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:input}),signal:AbortSignal.timeout(18000)});
  const data=await res.json();if(!res.ok)throw Error(data.error);
@@ -69,7 +70,7 @@ async function lookup(input){
  sub="overview";dashboardReset();await load();window.scrollTo(0,0);
  scan(org);
  }catch(err){msg.textContent=err.message?.includes('public')||err.message?.includes('Try Bluesky')?err.message:'This source did not respond. Try another public link.'}
- finally{form.classList.remove('working')}
+ finally{clearTimeout(hint);form.classList.remove('working')}
 }
 document.addEventListener('submit',e=>{if(e.target.id==='lookup'){e.preventDefault();e.stopImmediatePropagation();lookup(e.target.querySelector('input').value.trim())}},true);
 document.addEventListener('click',e=>{

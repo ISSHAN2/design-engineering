@@ -73,7 +73,7 @@ function makeArtwork(caption,brandName,theme,video){
 }
 async function composePost(id=null,p=null,initial='',planned=''){
  const o=org,prev=demoData.drafts.find(d=>d.id===id);
- if(!o||prev?.sending||prev?.receipt)return;
+ if(!o||prev?.sending||prev?.receipt||id&&!prev)return;
  const item=prev||{id:crypto.randomUUID(),brand:o.name,created_at:new Date().toISOString(),mode:'caption',media:[],channel:o.channel||'LinkedIn',planned_date:planned,caption:p?suggestion(o,p):initial,research_basis:p?{post_id:p.id,sources:[p.url],rationale:'Adapted from '+p.platform}:null,generation:'Written in Fieldwork',flags:[]};
  let blob=null,meta=item.attachment,loading=!!meta,changed=false;
  const basis=item.research_basis?.sources?.[0],options=sourceCards(o);

@@ -53,7 +53,7 @@ function setupWorkspace(){
  document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'&&!$('#modal').open){e.preventDefault();$('#global-search input').focus()}})
 }
 function syncWorkspace(){
- document.body.classList.toggle('first-run',isNew());
+ document.body.classList.toggle('first-run',isNew());cleanRefs();
  if(isNew()){
  $('#breadcrumb').textContent='New workspace';$('.workspace small').textContent='Manage organizations';$('.org-switch').textContent='Organizations';$('#side-plan').replaceChildren();return
  }
@@ -101,17 +101,22 @@ const dayMs=86400000;
 function metricsData(){
  const r=org?.research||{},now=Date.now(),start=now-days*dayMs;
  const scoped=p=>(!brand||brand===p.brand)&&(!platform||platform===p.platform);
- const sources=(org?org.posts:S.analytics.posts).filter(scoped);
+ const sources=(org?org.posts.filter(p=>p.collectedFromLink||p.brand===org.name):S.analytics.posts).filter(scoped);
  const posts=sources.filter(p=>!p.published_at||Date.parse(p.published_at)>=start);
  const shares=(r.discussions||[]).filter(x=>Date.parse(x.date)>=start).map(x=>({...x,published_at:x.date,platform:'Hacker News',hn:true,brand:r.domain}));
  const pages=sourceCards(org).filter(x=>x.platform==='Website');
  const values=(list,get)=>list.map(get).filter(Number.isFinite);
  const total=(list,get)=>{const v=values(list,get);return v.length?v.reduce((a,b)=>a+b,0):null};
  const replies=p=>p.replies??p.comments;
- const hasEngagement=posts.some(x=>[x.likes,x.reposts,replies(x),x.views].some(Number.isFinite));
+ const hasEngagement=posts.some(x=>[x.likes,x.reposts,replies(x),x.views,x.reactions,x.impressions,x.clicks].some(Number.isFinite));
  const count=()=>1,metrics=[['Posts',count,'post'],['Views',p=>p.views,'views'],['Likes',p=>p.likes,'heart'],['Replies',replies,'chat']];
  if(hasEngagement&&!posts.some(x=>Number.isFinite(x.views)))metrics[1]=['Reposts',p=>p.reposts,'link'];
  if(!hasEngagement)metrics.splice(0,4,['Published items',count,'post'],['Pages',count,'views',pages],['Social links',count,'link',allProfiles()],['To review',count,'edit',S.drafts.filter(d=>d.status==='draft_needs_review')]);
+ if(org&&hasEngagement){
+ const measured=[...metrics.slice(1),['Reactions',p=>p.reactions,'heart'],['Impressions',p=>p.impressions,'views'],['Clicks',p=>p.clicks,'link']].filter(([,get])=>posts.some(x=>Number.isFinite(get(x)))).slice(0,3);
+ const extra=[['Social links',count,'link',allProfiles()],['To review',count,'edit',S.drafts.filter(d=>d.status==='draft_needs_review')]];
+ metrics.splice(1,3,...measured,...extra.slice(0,3-measured.length))
+ }
  const rows=posts;
  const span=org?Math.min(days,Math.max(12,Math.ceil(Math.max(0,...rows.map(x=>(now-Date.parse(x.published_at))/dayMs).filter(Number.isFinite))))):days;
  const origin=now-span*dayMs,buckets=Array.from({length:12},()=>[]);
@@ -130,7 +135,7 @@ function numberTiles(data){
  const value=total(list,get)??(fixed||!i?0:null);
  const nums=buckets.map(b=>total(b.filter(x=>!!x.hn===label.startsWith('HN ')),get)||0);
  const points=nums.map((n,j)=>j*6+','+(25-22*n/Math.max(...nums,1))).join(' ');
- const hint=fixed?['','In saved research','From website','In editorial queue'][i]:i===0?new Set(posts.map(p=>p.platform)).size===1?'1 channel':new Set(posts.map(p=>p.platform)).size+' channels':label.startsWith('HN ')?'Hacker News · domain':values(list,get).length+' of '+list.length+' posts measured';
+ const hint=fixed?({'To review':'In editorial queue','Pages':'In saved research','Social links':'Discovered or added'}[label]):i===0?new Set(posts.map(p=>p.platform)).size===1?'1 channel':new Set(posts.map(p=>p.platform)).size+' channels':label.startsWith('HN ')?'Hacker News · domain':values(list,get).length+' of '+list.length+' posts measured';
  return `<button class="fw-box metric t${i}" data-stat="${i}"><span>${label}<i>${glyph(icon)}</i></span><strong>${num(value)}</strong>${!fixed&&nums.some(Boolean)?`<svg class="spark" viewBox="0 0 66 30"><polyline points="${points}" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2"/></svg>`:''}<small>${hint}</small></button>`
  }).join('')
 }
@@ -162,7 +167,7 @@ function series(data){
 }
 function mixPanel(data){
  const {nets,rows,pages,r}=data;
- const parts=rows.length?nets.map(n=>[n,rows.filter(x=>x.platform===n).length]):[['Pages',pages.length],['Social links',r.profiles?.length||0]];
+ const parts=rows.length?nets.map(n=>[n,rows.filter(x=>x.platform===n).length]):[['Pages',pages.length],['Social links',allProfiles().length]];
  const size=parts.reduce((a,v)=>a+v[1],0);
  let start=0;
  const circles=parts.map(([n,k],i)=>{
@@ -212,7 +217,7 @@ function analyticsBoard(){
  <div id="source-rows">${tableRows(data)}</div></div>
  <div class="dash-rail">${planStrip(7)}<section class="fw-box upcoming"><header><h2>${glyph('edit')}Needs review</h2><button class="quiet" data-flow="studio">Studio ${glyph('arrow')}</button></header>${pending.slice(0,2).map(queueLine).join('')||'<p>All caught up.</p>'}</section>
  ${top||topics.size?`<section class="fw-box highlight"><h2>${top?'Most replies':'Article topics'}</h2>${top?`<button data-write="${esc(top.id)}">${esc(top.title)}<strong>${num(top.replies??top.comments)} replies ${glyph('arrow')}</strong></button>`:''}${[...topics].sort((a,b)=>b[1]-a[1]).slice(0,4).map(([t,n])=>`<button data-topic="${esc(t)}">${esc(t)} · ${n}</button>`).join('')}</section>`:''}</div></div>
- ${org?discussionBlock(shares)+channelPanel():''}
+ ${org?suggestedTests(posts)+discussionBlock(shares)+channelPanel():''}
  </div>`
 }
 function filterRows(){
@@ -237,7 +242,7 @@ document.addEventListener('click',e=>{
  }
  if('stat' in d){
  const [label,,,fixed]=metricsData().metrics[+d.stat];
- if(fixed){if(+d.stat===2||!org.research)sourceManager();else if(+d.stat===3){view='studio';draw()}else $('[data-report]')?.click();return}
+ if(fixed){if(label==='Social links')sourceManager();else if(label==='To review'){view='studio';draw()}else $('[data-report]')?.click();return}
  dash.metric=+d.stat===0?'Activity':label;draw();($('.graph')||$('.coverage-panel'))?.scrollIntoView({block:'nearest'});return
  }
  if('expand' in d){dash.limit+=12;filterRows();return}

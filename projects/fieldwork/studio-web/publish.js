@@ -132,8 +132,36 @@ async function channelInsights(){
  const data=await bufferCall(c.key,{action:'performance',organization:c.account.id,channel:c.channels[picker.value].id});
  if(id!==version||c!==connected()||!panel.isConnected)return;
  panel.innerHTML=(data.posts?.edges||[]).map(({node:p})=>`<article class="post-preview"><small>${date(p.sentAt)}</small><p>${esc(p.text)}</p><strong>${(p.metrics||[]).map(x=>esc(x.type)+' '+num(x.value)).join(' · ')||'No metrics returned'}</strong></article>`).join('')||'No sent posts found.'
+ const channel=c.channels[picker.value],rows=ownedRows(c,channel,data);
+ if(rows.length){
+ panel.insertAdjacentHTML('afterbegin','<button class="button primary" id="save-performance"></button><p>Only dated posts with external links are included. Zero metrics stay unknown.</p>');
+ const save=$('#save-performance'),enabled=org.syncChannels?.includes(channel.id);
+ save.textContent=enabled?'Stop refreshing this channel':'Add '+rows.length+' posts to dashboard';
+ save.onclick=()=>{
+ if(enabled)org.syncChannels=org.syncChannels.filter(id=>id!==channel.id);
+ else{upsertPosts(org,rows);org.syncChannels=[...(org.syncChannels||[]),channel.id]}
+ persistOrgs();$('#modal').close();view='research';sub='overview';load()
+ }
+ }
  }catch(err){if(version===id)panel.textContent=err.message}
  };
  picker.onchange()
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-insights-account]'))channelInsights()});
+
+function ownedRows(c,channel,data){
+ return (data.posts?.edges||[]).flatMap(({node:p})=>{
+ if(!p.sentAt||!p.externalLink||!/^https:\/\//.test(p.externalLink)||!webURL(p.externalLink))return [];
+ const metrics=Object.fromEntries((p.metrics||[]).filter(x=>x.value>0).map(x=>[x.type,x.value]));
+ return [{brand:org.name,platform:channels.find(x=>x.toLowerCase()===channel.service.toLowerCase())||channel.service,title:p.text?.slice(0,190)||'Media post',text:p.text?.slice(0,1800)||'',url:p.externalLink,published_at:p.sentAt,providerChannel:channel.id,providerOrg:c.account.id,views:metrics.views??null,reactions:metrics.reactions,likes:metrics.likes,replies:metrics.comments,reposts:metrics.reposts,impressions:metrics.impressions,clicks:metrics.clicks}]
+ })
+}
+async function refreshOwned(o){
+ const c=connected();if(!c)return;
+ for(const channel of c.channels.filter(ch=>o.syncChannels?.includes(ch.id))){
+ try{
+ const data=await bufferCall(c.key,{action:'performance',organization:c.account.id,channel:channel.id});
+ if(o===org&&connected()===c)upsertPosts(o,ownedRows(c,channel,data))
+ }catch{if(o===org)toast('Could not refresh '+channel.name)}
+ }
+}

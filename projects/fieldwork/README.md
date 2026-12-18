@@ -33,14 +33,25 @@ The archive’s example data, historical reports, personal paths and media were 
 
 ## Hosted workspace
 
-Start with a website or supported social URL in the header. Fieldwork opens the organization's dashboard and prepares a review draft if a source is available and automatic preparation is enabled. The initial ExampleInvoice workspace is fictional. Research, drafts and plans stay in this browser. Export a snapshot before clearing browser storage.
+Start from an empty setup screen. Enter a website or supported public profile, choose a goal and optionally enter a competitor URL. Fieldwork opens the organization's dashboard and prepares a review draft if a source is available and automatic preparation is enabled. The optional ExampleInvoice workspace is fictional. Research, drafts and plans stay in this browser. Export a snapshot before clearing browser storage.
 
 - Use the reporting period, chart, network list and searchable source rows to investigate activity. Compare posts uses a median with at least three comparable observations. Missing counts have no implied value.
 - Medium uses public RSS. Hacker News links represent sampled discussion across a domain, including third-party authors. Neither supplies private author statistics.
 - Open Daily workflow to choose preparation days and a preferred delivery time. Preparation runs on opening the app. A planned date alone does not send anything.
 - Under Social accounts, link profiles through [Buffer](https://publish.buffer.com/), enter a personal API key for this session, choose a Buffer organization and connect its channels. Use Channel performance for recent sent posts. Verify permissions for your channels. Use a trusted deployment only. The key goes through the deployment to Buffer on each request and is held in tab memory until disconnect or reload.
-- In Content studio, review a draft, approve its wording, select a text channel, choose a time or immediate delivery and confirm. Check the returned Buffer status. Use Buffer to verify delivery, change or cancel a scheduled post and resolve ambiguous failures before retrying. Fieldwork keeps the initial receipt. It does not poll for later status changes.
+- In Content studio, create a post or open an existing draft, preview it, mark it ready, select a supported channel, choose a time or immediate delivery and confirm. Check the returned Buffer status. Use Buffer to verify delivery, change or cancel a scheduled post and resolve ambiguous failures before retrying. Fieldwork keeps the initial receipt. It does not poll for later status changes.
 
-The hosted edition needs a Vercel project rooted here with the Node dependencies in package.json, Python build command and both API functions. Running python build_demo.py alone produces the static shell and sample fixtures. The local Python studio is separate. ComfyUI requires a running installation, matching workflows, models and nodes. The website cannot render on a visitor’s GPU by itself.
+The hosted edition needs a Vercel project rooted here with the Node dependencies in package.json, Python build command and the API functions. Running python build_demo.py alone produces the static shell and sample fixtures. The local Python studio is separate. ComfyUI requires a running installation, matching workflows, models and nodes. The website cannot render on a visitor’s GPU by itself.
 
 See [research and design](RESEARCH-AND-DESIGN.md) and [workflows](WORKFLOWS.md).
+
+### Source coverage and refresh
+
+A company URL starts first-party page, RSS, Atom, blog and linked-profile discovery. YouTube, Bluesky and mastodon.social can provide public activity when available. Link-only profiles are listed separately. Use Manage tracking to attach additional feeds or a post export. Competitor suggestions require a public company record with a matching website and a shared product or industry. Confirm the fit yourself or track another website. Website lookups disclose the public domain to public search and knowledge services. Coverage is bounded. First-party sites and third-party services can decline requests.
+
+The browser checks for stale sources every minute and on return, with a six-hour refresh interval. Close the tab and checks pause. Source counts reflect retrieved records, and a post with a date alone does not inform time of day. The tracker compares views or interactions by brand, platform, short-form flag and age group. It requires at least three other measured posts. Discussion links are reported separately. Suggestions are deterministic and grounded in titles, categories and observed metrics. They do not estimate search volume or guarantee reach.
+
+### Creating posts
+
+Create a post from a source or your own text. Attach JPEG, PNG, WebP, MOV, MP4 or WebM up to 40 MB, or turn the first line into a title graphic or five-second video. Video creation depends on browser support for MediaRecorder. Download captions and media individually. Attachments use IndexedDB and are excluded from JSON exports. To publish media, your Buffer key needs assets:write alongside normal posting permissions. Delivery sends the attachment in chunks after confirmation. Buffer and each network can enforce additional format requirements. Channel performance lets you add dated sent posts with external links to the dashboard. Refreshing provider data needs a current connection.
+
